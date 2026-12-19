@@ -164,6 +164,8 @@ function startGame() {
   deck = shuffle(CARDS.slice()); discard = [];
   $('setup').classList.add('hidden'); $('game').classList.remove('hidden'); $('win').classList.add('hidden');
   buildTokens();
+  setupAmbient();
+  boardSvgEl() && boardSvgEl().classList.remove('won');
   showCardBack();
   renderTurn();
   setMsg('<span class="msgText">Press <b>Draw a Card!</b> to begin.</span>');
@@ -181,7 +183,7 @@ function buildTokens() {
   const layer = $('tokenLayer'); layer.innerHTML = ''; tokenEls = {};
   players.forEach(p => {
     const d = document.createElement('div'); d.className = 'token';
-    d.innerHTML = `<img src="assets/token_${p.char.id}.png" alt="${p.char.name}">` + (p.bot ? '<span class="botTag">🤖</span>' : '');
+    d.innerHTML = `<span class="tokBob"><img src="assets/token_${p.char.id}.png" alt="${p.char.name}"></span>` + (p.bot ? '<span class="botTag">🤖</span>' : '');
     layer.appendChild(d); tokenEls[p.char.id] = d;
   });
   layoutTokens(false);
@@ -205,6 +207,76 @@ function layoutTokens(animate = true) {
   });
 }
 
+
+/* ---------------- v3 animation helpers ---------------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const boardSvgEl = () => document.querySelector('#boardInner svg');
+function fxEl(cls, x, y, html, vars = {}) {
+  const e = document.createElement('div'); e.className = cls;
+  if (html != null) e.innerHTML = html;
+  e.style.left = (x / BW * 100) + '%'; e.style.top = (y / BH * 100) + '%';
+  for (const k in vars) e.style.setProperty(k, vars[k]);
+  $('floatLayer').appendChild(e);
+  return e;
+}
+function later(e, ms) { setTimeout(() => e.remove(), ms); }
+function starBurst(x, y, glyphs = ['⭐', '✨', '🌟'], n = 10, spread = 70) {
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n + Math.random() * .4, d = spread * (.6 + Math.random() * .6);
+    const e = fxEl('fx fxStar', x, y, glyphs[i % glyphs.length], { '--dx': (Math.cos(a) * d).toFixed(0) + 'px', '--dy': (Math.sin(a) * d).toFixed(0) + 'px', '--rot': (Math.random() * 180 - 90).toFixed(0) + 'deg', '--dur': (.8 + Math.random() * .4).toFixed(2) + 's' });
+    later(e, 1400);
+  }
+}
+function riseBits(x, y, glyphs, n = 6) {
+  for (let i = 0; i < n; i++) {
+    const e = fxEl('fx fxRise', x + (Math.random() * 90 - 45), y + 10, glyphs[i % glyphs.length], { '--dx': (Math.random() * 50 - 25).toFixed(0) + 'px', '--delay': (i * .14).toFixed(2) + 's', '--dur': (1.6 + Math.random() * .5).toFixed(2) + 's' });
+    later(e, 3200);
+  }
+}
+function splashRings(x, y, n = 3) {
+  for (let i = 0; i < n; i++) { const e = fxEl('splashRing', x, y, null, { '--delay': (i * .28).toFixed(2) + 's' }); later(e, 1800 + i * 300); }
+}
+function landRing(p) {
+  const el = tokenEls[p.char.id]; if (!el) return;
+  const x = parseFloat(el.style.left) / 100 * BW, y = parseFloat(el.style.top) / 100 * BH;
+  const r = fxEl('landRing', x, y + 16); later(r, 700);
+  el.classList.remove('land'); void el.offsetWidth; el.classList.add('land');
+  setTimeout(() => el.classList.remove('land'), 300);
+}
+function tokenPoint(p) {
+  const el = tokenEls[p.char.id];
+  return [parseFloat(el.style.left) / 100 * BW, parseFloat(el.style.top) / 100 * BH];
+}
+const BADGE_COLORS = { move: '#D98A2B', shortcut: '#D9648F', splash: '#3F8FBF', bonus: '#C9921E', kind: '#C8557F', giggle: '#5E9A55', silly: '#5E9A55' };
+function badge(p, text, kind = 'move') {
+  const [x, y] = tokenPoint(p);
+  const f = document.createElement('div'); f.className = 'float badge'; f.textContent = text;
+  f.style.setProperty('--bc', BADGE_COLORS[kind] || BADGE_COLORS.move);
+  f.style.left = (x / BW * 100) + '%'; f.style.top = ((y - 46) / BH * 100) + '%';
+  $('floatLayer').appendChild(f); setTimeout(() => f.remove(), 1900);
+}
+
+/* ambient board life: heart puffs from the cottage chimney + fluttering butterflies in the meadow */
+function heartPath(cx, cy, s) {
+  return `M${cx},${cy + 4 * s} C${cx - 7 * s},${cy - 1 * s} ${cx - 4 * s},${cy - 7 * s} ${cx},${cy - 3 * s} C${cx + 4 * s},${cy - 7 * s} ${cx + 7 * s},${cy - 1 * s} ${cx},${cy + 4 * s} Z`;
+}
+function setupAmbient() {
+  const svg = boardSvgEl(); if (!svg) return;
+  svg.querySelectorAll('.v3amb').forEach(e => e.remove());
+  const smoke = svg.querySelector('.smoke');
+  if (smoke) {
+    for (let i = 0; i < 2; i++) {
+      const h = document.createElementNS(SVGNS, 'path');
+      h.setAttribute('class', 'sm v3amb v3heart'); h.setAttribute('d', heartPath(46, -124, 1.1));
+      h.setAttribute('fill', i ? '#F2A7B8' : '#F4C6CF'); h.style.animationDelay = (i ? 4 : 2.4) + 's'; h.style.opacity = '0';
+      smoke.appendChild(h);
+    }
+  }
+}
+const easeInOut = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const qbez = (a, c, b, t) => { const u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]; };
+const CURVES = { '6-9': [[1250, 782], [1060, 671], [870, 660]], '14-17': [[490, 500], [775, 550], [1060, 500]] };
+
 function floatText(pos, text) {
   const [x, y] = POS[pos];
   const f = document.createElement('div'); f.className = 'float'; f.textContent = text;
@@ -213,28 +285,64 @@ function floatText(pos, text) {
 }
 
 async function hopTo(p, target) {
-  // move one space at a time
+  // move one space at a time with squash-and-stretch hops and a sparkle ring on each landing
   const dir = target > p.pos ? 1 : -1;
   let i = 0;
   while (p.pos !== target) {
     p.pos += dir;
     layoutTokens(true);
     const el = tokenEls[p.char.id];
-    el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop');
+    el.classList.remove('hop', 'land'); void el.offsetWidth; el.classList.add('hop');
     sfx.hop(i++);
     renderScores();
-    await sleep(360);
+    await sleep(340);
+    el.classList.remove('hop');
+    landRing(p);
+    if (p.pos >= FINISH) { const [x, y] = tokenPoint(p); starBurst(x, y, ['⭐', '✨', '🌟', '🎉'], 14, 90); }
+    await sleep(90);
   }
 }
 async function slideTo(p, target, icon) {
+  const from = p.pos;
+  const curve = CURVES[from + '-' + target];
+  const butterfly = from === 6;
   floatText(p.pos, icon);
-  p.pos = target;
-  layoutTokens(true);
+  const el = tokenEls[p.char.id];
+  if (curve) {
+    // glide along the dotted shortcut / stream slide, leaving a trail
+    el.style.transition = 'none';
+    el.classList.add('sliding');
+    const dur = 1500, t0 = performance.now();
+    let lastTrail = -1;
+    await new Promise(resolve => {
+      const frame = (now) => {
+        const t = Math.min(1, (now - t0) / dur), e = easeInOut(t);
+        const [x, y] = qbez(curve[0], curve[1], curve[2], e);
+        el.style.left = (x / BW * 100) + '%'; el.style.top = ((y - 10) / BH * 100) + '%';
+        if (now - lastTrail > 120 && t < .97) {
+          lastTrail = now;
+          if (butterfly) { const b = fxEl('fx fxTrail', x + (Math.random() * 30 - 15), y + 14 + Math.random() * 16, ['🦋', '🦋', '✨'][Math.floor(Math.random() * 3)], { '--dx': (Math.random() * 30 - 15).toFixed(0) + 'px', '--dy': (-20 - Math.random() * 25).toFixed(0) + 'px' }); later(b, 950); }
+          else { const b = fxEl('fx fxTrail fxBubble', x + (Math.random() * 36 - 18), y - 6 - Math.random() * 14, null, { '--dx': (Math.random() * 20 - 10).toFixed(0) + 'px', '--dy': (-30 - Math.random() * 30).toFixed(0) + 'px', '--dur': '1.1s' }); if (Math.random() < .35) { b.classList.remove('fxBubble'); b.textContent = '💦'; } later(b, 1150); }
+        }
+        if (t < 1) requestAnimationFrame(frame); else resolve();
+      };
+      requestAnimationFrame(frame);
+    });
+    el.classList.remove('sliding');
+    p.pos = target;
+    layoutTokens(false);
+  } else {
+    p.pos = target;
+    layoutTokens(true);
+    await sleep(700);
+  }
   sfx.sparkle();
-  await sleep(700);
+  landRing(p);
+  const [x, y] = tokenPoint(p);
+  starBurst(x, y, butterfly ? ['🦋', '✨', '🌸'] : ['💦', '🫧', '✨'], 8, 60);
+  await sleep(350);
   layoutTokens(true);
 }
-
 /* ---------------- cards UI ---------------- */
 const cardEl = $('card');
 function showCardBack() { cardEl.classList.remove('flipped'); }
@@ -253,8 +361,30 @@ async function revealCard(c, tagOverride) {
   await sleep(260);
   fillCard(c, tagOverride);
   cardEl.classList.add('flipped');
+  cardEl.classList.remove('flipPop'); void cardEl.offsetWidth; cardEl.classList.add('flipPop');
   sfx.flip();
-  await sleep(650);
+  setTimeout(cardBurst, 330);
+  await sleep(720);
+}
+function cardBurst() {
+  const zone = $('cardZone');
+  zone.querySelectorAll('.cardBurst').forEach(e => e.remove());
+  const b = document.createElement('div'); b.className = 'cardBurst'; b.setAttribute('aria-hidden', 'true');
+  const glyphs = ['⭐', '✨', '🌟', '💫', '💖', '🌈'];
+  const n = 16;
+  for (let i = 0; i < n; i++) {
+    const a = (Math.PI * 2 * i) / n + Math.random() * .25;
+    const rx = 50 + Math.random() * 10, ry = 52 + Math.random() * 8;
+    const s = document.createElement('span'); s.textContent = glyphs[i % glyphs.length];
+    // percentages are relative to the span itself, so use px based on zone size
+    const W = zone.clientWidth || 300, H = zone.clientHeight || 300;
+    s.style.setProperty('--dx', (Math.cos(a) * W * rx / 100).toFixed(0) + 'px');
+    s.style.setProperty('--dy', (Math.sin(a) * H * ry / 100).toFixed(0) + 'px');
+    s.style.setProperty('--delay', (Math.random() * .12).toFixed(2) + 's');
+    b.appendChild(s);
+  }
+  zone.appendChild(b); setTimeout(() => b.remove(), 1400);
+  sfx.sparkle();
 }
 function setMsg(html) { $('msg').innerHTML = html; }
 
@@ -302,16 +432,19 @@ function friendBehind(p) {
 }
 function fillNames(text, p, q) { return text.replace('{p}', p.char.name).replace('{q}', q ? q.char.name : 'a friend'); }
 
-async function moveForward(p, n, trigger = true) {
+async function moveForward(p, n, trigger = true, badgeKind = 'move') {
   if (n <= 0 || p.pos >= FINISH) return;
   const target = Math.min(FINISH, p.pos + n);
+  const moved = target - p.pos;
   await hopTo(p, target);
+  if (moved > 0) badge(p, '+' + moved + '!', badgeKind);
   if (p.pos >= FINISH) return;
   if (trigger) await resolveSpace(p);
 }
 async function moveBack(p, n) {
   const target = Math.max(0, p.pos - n);
-  if (target !== p.pos) await hopTo(p, target);
+  const moved = p.pos - target;
+  if (target !== p.pos) { await hopTo(p, target); badge(p, '−' + moved + '!', 'silly'); }
 }
 
 async function resolveSpace(p) {
@@ -323,11 +456,14 @@ async function resolveSpace(p) {
     speak(sp.title + '. ' + sp.text);
     await revealSpecial(sp);
     await slideTo(p, sp.to, sp.icon);
-    floatText(p.pos, sp.icon + ' +' + (sp.to - at));
+    badge(p, at === 6 ? 'Shortcut!' : 'Wheee!', 'shortcut');
   } else if (sp.kind === 'skip') {
     p.skip = true;
     sfx.splash();
-    floatText(p.pos, '🐸 splash!');
+    splashRings(1470, 612, 3);
+    { const fp = boardSvgEl() && boardSvgEl().querySelector('.frogHop'); if (fp) { fp.style.animation = 'none'; void fp.getBoundingClientRect(); fp.style.animation = ''; } }
+    splashRings(...tokenPoint(p), 2);
+    badge(p, 'Splash!', 'splash');
     setMsg(`${sp.icon} <b>${sp.title}!</b> ${p.char.name}: ${sp.text}`);
     speak(sp.title + '. ' + sp.text);
     await revealSpecial(sp);
@@ -339,23 +475,39 @@ async function resolveSpace(p) {
     setMsg(`${sp.icon} <b>${sp.title}!</b> ${txt}`);
     speak(sp.title + '. ' + txt);
     await revealSpecial({ ...sp, text: txt });
-    floatText(p.pos, '🧺 +1');
-    await moveForward(p, 1, false);
-    if (q && q.pos < FINISH) { await moveForward(q, 1, false); }
+    riseBits(...tokenPoint(p), ['💖', '🍪', '💕', '🧺'], 7);
+    badge(p, 'Kindness!', 'kind');
+    await moveForward(p, 1, false, 'kind');
+    if (q && q.pos < FINISH) { riseBits(...tokenPoint(q), ['💖', '🍪'], 4); await moveForward(q, 1, false, 'kind'); }
     layoutTokens(true);
   } else if (sp.kind === 'bonus') {
     sfx.sparkle();
+    lanternShimmer(p);
     setMsg(`${sp.icon} <b>${sp.title}!</b> ${p.char.name}, ${sp.text}`);
     speak(sp.title + '. ' + sp.text);
     await revealSpecial(sp);
+    badge(p, 'Bonus!', 'bonus');
     pendingBonus = true;
   } else if (sp.kind === 'giggle') {
     sfx.giggle();
+    { const el = tokenEls[p.char.id]; el.classList.remove('giggle'); void el.offsetWidth; el.classList.add('giggle'); setTimeout(() => el.classList.remove('giggle'), 950); }
+    starBurst(...tokenPoint(p), ['⭐', '😄', '✨', '🌟'], 12, 80);
+    badge(p, 'Hee hee!', 'giggle');
     const silly = SILLY[Math.floor(Math.random() * SILLY.length)];
     setMsg(`${sp.icon} <b>${sp.title}!</b> ${silly} Then hop forward 2 spaces!`);
     speak('Giggle Stump! ' + silly + ' Then hop forward 2 spaces!');
     await revealSpecial({ ...sp, text: silly + ' Then hop forward 2 spaces!' });
     pendingGiggle = true;
+  }
+}
+function lanternShimmer(p) {
+  const [x, y] = tokenPoint(p);
+  later(fxEl('lanternShimmer', x, y), 1700);
+  [[1396, 400], [1446, 416], [1496, 416], [1544, 400]].forEach(([lx, ly], i) => {
+    setTimeout(() => later(fxEl('lanternShimmer', lx, ly), 1700), i * 140);
+  });
+  for (let i = 0; i < 8; i++) {
+    setTimeout(() => later(fxEl('fx fxTwinkle', x + Math.random() * 140 - 70, y + Math.random() * 90 - 60, '✦', { '--delay': '0s' }), 1500), i * 90);
   }
 }
 async function revealSpecial(sp) {
@@ -380,18 +532,20 @@ async function applyCard(p, card, isBonus = false) {
       break;
     case 'kind':
       sfx.kind();
-      await moveForward(p, 2);
-      if (q && !won(p)) { await moveForward(q, 2, false); }
-      else if (q) { await moveForward(q, 2, false); }
+      badge(p, 'Kindness!', 'kind');
+      await moveForward(p, 2, true, 'kind');
+      if (q) { riseBits(...tokenPoint(q), ['💖', '🍪'], 3); await moveForward(q, 2, false, 'kind'); }
       break;
     case 'kindall':
       sfx.kind();
-      for (const pl of players) { if (pl.pos < FINISH) await moveForward(pl, 1, pl === p); }
+      badge(p, 'Kindness!', 'kind');
+      for (const pl of players) { if (pl.pos < FINISH) await moveForward(pl, 1, pl === p, 'kind'); }
       break;
     case 'help':
       sfx.kind();
-      if (q) await moveForward(q, 2, false);
-      await moveForward(p, 1);
+      badge(p, 'Kindness!', 'kind');
+      if (q) await moveForward(q, 2, false, 'kind');
+      await moveForward(p, 1, true, 'kind');
       break;
     case 'back':
       sfx.giggle();
@@ -450,7 +604,8 @@ async function doGiggle() {
   busy = true; setAction('wait');
   const p = players[turn];
   sfx.giggle();
-  await moveForward(p, 2);
+  starBurst(...tokenPoint(p), ['⭐', '✨'], 8, 60);
+  await moveForward(p, 2, true, 'giggle');
   busy = false;
   await endTurnOrContinue();
 }
@@ -504,6 +659,14 @@ $('cardZone').addEventListener('click', () => { if (actionMode === 'draw' || act
 /* ---------------- win ---------------- */
 function celebrate(w) {
   over = true;
+  const wi = $('winImg');
+  if (!wi.parentElement.classList.contains('winImgWrap')) {
+    const wrap = document.createElement('span'); wrap.className = 'winImgWrap';
+    wi.parentNode.insertBefore(wrap, wi); wrap.appendChild(wi);
+    const halo = document.createElement('span'); halo.className = 'winHalo'; halo.setAttribute('aria-hidden', 'true'); wrap.insertBefore(halo, wi);
+  }
+  const ws = document.querySelector('.winStars');
+  if (ws && !ws.querySelector('span')) { ws.innerHTML = ws.textContent.trim().split(/\s+/).map(t => `<span>${t}</span>`).join(' '); }
   sfx.win();
   speak(w.char.name + ' reached the Cozy Cottage! Welcome home! Everyone cheers, hooray!');
   $('winImg').src = `assets/token_${w.char.id}.png`;
@@ -513,15 +676,34 @@ function celebrate(w) {
   $('ranking').innerHTML = order.map((p, i) => `<li><span>${medals[i]}</span><img src="assets/token_${p.char.id}.png" alt=""><span>${plName(p)}</span><span style="margin-left:auto">${p.pos >= FINISH ? '🏡 Home!' : spaceName(p.pos)}</span></li>`).join('');
   const conf = $('confetti'); conf.innerHTML = '';
   const cols = ['#F6B3C6', '#FBD46A', '#CBB8EA', '#A9D8F0', '#B9E3C6', '#F7B93E'];
-  for (let i = 0; i < 70; i++) {
+  const starGlyphs = ['★', '✦', '✨', '⭐'];
+  for (let i = 0; i < 130; i++) {
     const e = document.createElement('i');
-    e.style.left = Math.random() * 100 + 'vw'; e.style.background = cols[i % cols.length];
-    e.style.animationDuration = (3 + Math.random() * 3) + 's'; e.style.animationDelay = (Math.random() * 2.5) + 's';
+    e.style.left = Math.random() * 100 + 'vw';
+    if (i % 4 === 3) { e.className = 'star'; e.textContent = starGlyphs[(i >> 2) % starGlyphs.length]; e.style.setProperty('--sc', cols[i % cols.length]); }
+    else { e.style.background = cols[i % cols.length]; if (i % 3 === 0) e.style.borderRadius = '50%'; }
+    e.style.animationDuration = (3 + Math.random() * 3.5) + 's'; e.style.animationDelay = (Math.random() * 4) + 's';
+    e.style.animationIterationCount = 'infinite';
     conf.appendChild(e);
   }
+  const svg = boardSvgEl(); if (svg) svg.classList.add('won');
+  const wt = tokenEls[w.char.id]; if (wt) wt.classList.add('cheer');
+  cottageStars();
   layoutTokens(true);
   renderScores();
   setTimeout(() => { $('win').classList.remove('hidden'); $('againBtn').focus(); }, 900);
+}
+function cottageStars() {
+  const spots = [[1470, 120], [1400, 170], [1545, 165], [1380, 90], [1560, 100], [1470, 250], [1330, 200], [1565, 230]];
+  spots.forEach(([x, y], i) => {
+    setTimeout(() => later(fxEl('fx fxTwinkle', x, y, i % 2 ? '✨' : '⭐', { '--dur': '1.6s' }), 1700), i * 120);
+  });
+  let k = 0;
+  const iv = setInterval(() => {
+    if ($('win').classList.contains('hidden') || ++k > 14) { clearInterval(iv); return; }
+    const [x, y] = spots[Math.floor(Math.random() * spots.length)];
+    later(fxEl('fx fxTwinkle', x + Math.random() * 30 - 15, y + Math.random() * 20 - 10, '✨', { '--dur': '1.6s' }), 1700);
+  }, 700);
 }
 $('againBtn').addEventListener('click', () => { startGame(); });
 $('winSetupBtn').addEventListener('click', showSetup);
