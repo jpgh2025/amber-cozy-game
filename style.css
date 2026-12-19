@@ -151,3 +151,76 @@ button:focus-visible, button.focused { outline: 6px solid var(--focus); outline-
 }
 
 @media (max-width: 420px) { .brand span { display: none; } .brand::after { content: 'Cozy Cottage'; } }
+
+/* ---------- v2 spacing polish ---------- */
+body { line-height: 1.5; }
+.sub { line-height: 1.5; }
+.panel { padding: 2vh 1.6vw; }
+.choice { padding: 1.6vh .6vw; line-height: 1.35; }
+.choices { gap: 1.6vh 1.2vw; }
+.hint { line-height: 1.5; margin-top: 1.8vh; }
+.charGrid { gap: 1.8vh 1.2vw; }
+.charCard { padding: 2.6vh .6vw 1.2vh; gap: .8vh; }
+.charCard .nm { line-height: 1.3; }
+.charCard .who { top: .7vh; right: .5vw; padding: .15em .7em; line-height: 1.4; }
+.how { line-height: 1.55; }
+.how li { margin-bottom: 1vh; }
+.keys { line-height: 1.55; padding-top: 1vh; }
+.tool { padding: .45em 1em; line-height: 1.4; }
+.tools { gap: .7vw; }
+.side { gap: 1.4vh; }
+.turnBox { padding: 1vh 1vw; gap: 1vw; }
+.turnLabel { line-height: 1.4; }
+.turnName { line-height: 1.2; }
+.cardFront, .cardBack { padding: 7% 8%; }
+.cardTitle { line-height: 1.25; margin-top: .3em; }
+.cardWord { line-height: 1.2; margin-top: .15em; }
+.cardText { line-height: 1.5; margin-top: .5em; }
+.msg { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .25em; padding: 1.2vh 1vw; line-height: 1.5; min-height: 3.2em; }
+.msgWho { font-family: 'Fredoka'; font-weight: 600; color: #B5624A; font-size: .9em; line-height: 1.4; }
+.msgText { line-height: 1.5; }
+.drawBtn { line-height: 1.3; padding: .5em 1em; }
+.scores { gap: .8vh; }
+.score { padding: .6vh .7vw; gap: .7vw; }
+.score .sn { line-height: 1.4; }
+.score .sp { padding: .15em .8em; line-height: 1.4; }
+.bigBtn { line-height: 1.3; }
+.winCard h2 { line-height: 1.2; }
+.winSub { line-height: 1.5; }
+.ranking li { padding: .35em 1em; line-height: 1.4; }
+
+@media (max-aspect-ratio: 1/1) {
+  #setup { padding: 14px 14px 20px; }
+  .setupBody { gap: 14px; margin-top: 14px; }
+  .panel { padding: 16px; }
+  .choices { gap: 12px; }
+  .choice { padding: 14px 6px; }
+  .charGrid { gap: 12px; }
+  .charCard { padding: 30px 8px 14px; gap: 8px; }
+  .charCard img { height: 84px; }
+  .charCard .who { top: 6px; right: 6px; font-size: 13px; }
+  .how { font-size: 16px; line-height: 1.55; }
+  .how li { margin-bottom: 8px; }
+  .keys { font-size: 13.5px; line-height: 1.6; }
+  .stage { padding: 0 10px 14px; gap: 12px; }
+  .side { gap: 12px; }
+  .topbar { padding: 8px 10px; gap: 8px; }
+  .tools { gap: 6px; }
+  .tool { padding: 7px 11px; }
+  .turnBox { padding: 10px 14px; }
+  .cardZone { height: 360px; }
+  .cardFront, .cardBack { padding: 30px 22px 20px; }
+  .cardText { font-size: 19px; line-height: 1.5; }
+  .cardWord { font-size: 34px; }
+  .msg { padding: 12px 14px; font-size: 17px; }
+  .score { padding: 7px 12px; }
+}
+
+/* phone landscape */
+@media (min-aspect-ratio: 1/1) and (max-height: 500px) {
+  .topbar { height: 44px; }
+  .side { width: 34vw; gap: 6px; }
+  .cardText { line-height: 1.4; }
+  .msg { padding: 6px 8px; line-height: 1.4; min-height: 0; }
+  .score { padding: 2px 8px; }
+}

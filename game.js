@@ -11,7 +11,7 @@ const CHARS = [
 const BW = 1600, BH = 900, FINISH = 31;
 const P = [[110,790],[300,790],[490,790],[680,790],[870,790],[1060,790],[1250,790],[1250,620],[1060,620],[870,620],[680,620],[490,620],[300,620],[300,450],[490,450],[680,450],[870,450],[1060,450],[1250,450],[1250,280],[1060,280],[870,280],[680,280],[490,280],[300,280],[300,115],[490,115],[680,115],[870,115],[1060,115],[1250,115],[1470,115]];
 // positions above are placeholders; replaced below with the real board coordinates
-const POS = [[110, 820], [300, 820], [490, 820], [680, 820], [870, 820], [1060, 820], [1250, 820], [1250, 660], [1060, 660], [870, 660], [680, 660], [490, 660], [300, 660], [300, 500], [490, 500], [680, 500], [870, 500], [1060, 500], [1250, 500], [1250, 340], [1060, 340], [870, 340], [680, 340], [490, 340], [300, 340], [300, 180], [490, 180], [680, 180], [870, 180], [1060, 180], [1250, 180], [1470, 180]];
+const POS = [[110, 782], [300, 782], [490, 782], [680, 782], [870, 782], [1060, 782], [1250, 782], [1250, 660], [1060, 660], [870, 660], [680, 660], [490, 660], [300, 660], [300, 500], [490, 500], [680, 500], [870, 500], [1060, 500], [1250, 500], [1250, 340], [1060, 340], [870, 340], [680, 340], [490, 340], [300, 340], [300, 180], [490, 180], [680, 180], [870, 180], [1060, 180], [1250, 180], [1470, 180]];
 
 const SPECIALS = {
   6:  { kind: 'shortcut', to: 9,  icon: '🦋', title: 'Butterfly Shortcut', text: 'Flutter along with the butterflies to space 9!' },
@@ -166,7 +166,7 @@ function startGame() {
   buildTokens();
   showCardBack();
   renderTurn();
-  setMsg('Press <b>Draw a Card!</b> to begin.');
+  setMsg('<span class="msgText">Press <b>Draw a Card!</b> to begin.</span>');
   setAction('draw');
   focusAction();
   maybeBot();
@@ -371,7 +371,7 @@ async function applyCard(p, card, isBonus = false) {
   if (c.t === 'help') q = farthestBehind(p);
   c.shownText = fillNames(c.text, p, q);
   await revealCard(c, isBonus ? '🏮 Bonus Card' : undefined);
-  setMsg(`<b>${plName(p)}</b>${isBonus ? ' (bonus card)' : ''}: ${c.shownText}`);
+  setMsg(`<span class="msgWho">${c.icon} ${plName(p)}${isBonus ? ' · bonus card' : ''}</span><span class="msgText">${c.shownText}</span>`);
   speak(c.t === 'vocab' ? c.word + '. ' + c.shownText : c.shownText);
   switch (c.t) {
     case 'move': case 'vocab':
