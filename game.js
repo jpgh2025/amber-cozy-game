@@ -1,757 +1,1071 @@
-/* Home to the Cozy Cottage — TV-friendly board game for Amber */
+/* Home to the Cozy Cottage v2 — 3 Courses, Cozy Bonus Wheel, Treasure Stars & Speech Bubbles */
 (() => {
 'use strict';
 
 const CHARS = [
-  { id: 'amber',   name: 'Amber',          ring: '#E8786E', soft: '#FFEFE6' },
-  { id: 'bramble', name: 'Bramble',        ring: '#D6A046', soft: '#FFF4D6' },
-  { id: 'betty',   name: 'Betty',          ring: '#ECA0BE', soft: '#FFEEF4' },
-  { id: 'otters',  name: '5 Little Otters', ring: '#6FA8C8', soft: '#E2F2F8' },
+  { id: 'amber',   name: 'Amber',           ring: '#E8786E', soft: '#FFEFE6', img: 'assets/token_amber.png',   lines: ['Yay!', 'So snug!', 'Wheee!', 'Sparkly!'] },
+  { id: 'bramble', name: 'Bramble',         ring: '#D6A046', soft: '#FFF4D6', img: 'assets/token_bramble.png', lines: ['Cozy!', 'Hugs!', 'Hooray!', 'Warm & snug!'] },
+  { id: 'betty',   name: 'Betty',           ring: '#ECA0BE', soft: '#FFEEF4', img: 'assets/token_betty.png',   lines: ['Boing!', 'Hop hop!', 'Wheee!', 'Yay!'] },
+  { id: 'otters',  name: '5 Little Otters', ring: '#6FA8C8', soft: '#E2F2F8', img: 'assets/token_otters.png',  lines: ['Splash!', "Let's glide!", 'Wheee!', 'Five cheers!'] },
 ];
-const BW = 1600, BH = 900, FINISH = 31;
-const P = [[110,790],[300,790],[490,790],[680,790],[870,790],[1060,790],[1250,790],[1250,620],[1060,620],[870,620],[680,620],[490,620],[300,620],[300,450],[490,450],[680,450],[870,450],[1060,450],[1250,450],[1250,280],[1060,280],[870,280],[680,280],[490,280],[300,280],[300,115],[490,115],[680,115],[870,115],[1060,115],[1250,115],[1470,115]];
-// positions above are placeholders; replaced below with the real board coordinates
-const POS = [[110, 782], [300, 782], [490, 782], [680, 782], [870, 782], [1060, 782], [1250, 782], [1250, 660], [1060, 660], [870, 660], [680, 660], [490, 660], [300, 660], [300, 500], [490, 500], [680, 500], [870, 500], [1060, 500], [1250, 500], [1250, 340], [1060, 340], [870, 340], [680, 340], [490, 340], [300, 340], [300, 180], [490, 180], [680, 180], [870, 180], [1060, 180], [1250, 180], [1470, 180]];
 
-const SPECIALS = {
-  6:  { kind: 'shortcut', to: 9,  icon: '🦋', title: 'Butterfly Shortcut', text: 'Flutter along with the butterflies to space 9!' },
-  10: { kind: 'skip',             icon: '🐸', title: 'Pond Dip', text: 'Splash with the friendly frog! Do a silly hop and rest 1 turn.' },
-  14: { kind: 'shortcut', to: 17, icon: '🦦', title: 'Otter Slide', text: 'Wheee! Slide down with the otters to space 17!' },
-  19: { kind: 'picnic',           icon: '🧺', title: 'Cozy Picnic', text: 'Kindness bonus! {p} and {q} both move forward 1.' },
-  23: { kind: 'bonus',            icon: '🏮', title: 'Lantern Bridge', text: 'The lanterns glow! Draw a bonus card.' },
-  27: { kind: 'giggle',           icon: '🌳', title: 'Giggle Stump', text: 'Do a silly animal move, then hop forward 2 spaces!' },
-};
-const SILLY = ['🐻 Do a big bear stretch!', '🐰 Hop like Betty!', '🦦 Waddle like an otter!', '🐸 Do a froggy hop!', '🐦 Flap your wings!'];
+const FINISH = 31;
+const SILLY_MOVES = [
+  '🐻 Do a big cozy bear stretch!',
+  '🐰 Hop like Betty 3 times!',
+  '🦦 Waddle like the 5 little otters!',
+  '🐸 Do a giggly frog hop!',
+  '🦋 Flap your butterfly wings!',
+];
 
+/* ================= 36 EXPANDED ACTION CARDS ================= */
 const CARDS = [
-  { t: 'move', n: 1, icon: '🍃', title: 'Little Leaf Step', text: 'A little leaf floats by. Move forward 1 space.' },
-  { t: 'move', n: 1, icon: '🐞', title: 'Ladybug Walk', text: 'Walk slowly like a ladybug. Move forward 1 space.' },
-  { t: 'move', n: 2, icon: '🌼', title: 'Flower Hop', text: 'Hop from flower to flower. Move forward 2 spaces.' },
-  { t: 'move', n: 2, icon: '🐝', title: 'Buzzy Bee', text: 'Bzzz! A busy bee zooms past. Move forward 2 spaces.' },
-  { t: 'move', n: 2, icon: '🐚', title: 'Shell Treasure', text: 'You found a pretty shell! Move forward 2 spaces.' },
-  { t: 'move', n: 3, icon: '🐰', title: 'Bunny Bounce', text: 'Boing, boing! Bounce like Betty. Move forward 3 spaces.' },
-  { t: 'move', n: 3, icon: '⭐', title: 'Star Light', text: 'A twinkly star lights the path. Move forward 3 spaces.' },
-  { t: 'move', n: 3, icon: '🫐', title: 'Berry Basket', text: 'Pick a basket of sweet berries. Move forward 3 spaces.' },
-  { t: 'move', n: 4, icon: '🍂', title: 'Gentle Breeze', text: 'A gentle breeze carries your leaf boat! Move forward 4 spaces.' },
-  { t: 'move', n: 4, icon: '🌈', title: 'Rainbow Path', text: 'Follow the rainbow path! Move forward 4 spaces.' },
-  { t: 'move', n: 2, icon: '🐇', title: 'Hop Like Betty', text: 'Hop like Betty 3 times! Move forward 2 spaces.', play: true },
-  { t: 'move', n: 3, icon: '🐻', title: 'Cozy Bear Stretch', text: 'Do a cozy bear stretch, up high! Move forward 3 spaces.', play: true },
-  { t: 'move', n: 2, icon: '🦦', title: 'Count the Otters', text: 'Count all 5 little otters out loud! Move forward 2 spaces.', play: true },
-  { t: 'move', n: 3, icon: '🧶', title: 'Wiggle Dance', text: 'Do a happy wiggle dance! Move forward 3 spaces.', play: true },
-  { t: 'move', n: 1, icon: '🐸', title: 'Froggy Ribbit', text: 'Say “ribbit, ribbit” like the friendly frog! Move forward 1 space.', play: true },
-  { t: 'move', n: 4, icon: '🐦', title: 'Birdie Flap', text: 'Flap your wings like a little bird! Move forward 4 spaces.', play: true },
-  { t: 'kind', n: 2, icon: '🍪', title: 'Share a Cookie', text: 'Share a warm cookie with a friend! {p} and {q} both move forward 2 spaces.' },
-  { t: 'kindall', n: 1, icon: '🤗', title: 'Big Friendly Hug', text: 'Give a friend a big hug! Everyone moves forward 1 space.' },
-  { t: 'help', n: 2, icon: '🤝', title: 'Helping Hands', text: 'Help the friend farthest behind! {q} moves forward 2 spaces, and {p} moves forward 1.' },
-  { t: 'vocab', n: 2, icon: '🛏️', word: 'Snug', meaning: 'warm, safe and cozy', title: 'Snug', text: 'Snug means warm, safe and cozy. Move forward 2 spaces.' },
-  { t: 'vocab', n: 3, icon: '🛶', word: 'Glide', meaning: 'to move along smoothly and softly', title: 'Glide', text: 'Glide means to move along smoothly and softly. Move forward 3 spaces.' },
-  { t: 'vocab', n: 3, icon: '🌟', word: 'Radiant', meaning: 'shining with a warm, happy light', title: 'Radiant', text: 'Radiant means shining with a warm, happy light. Move forward 3 spaces.' },
-  { t: 'vocab', n: 2, icon: '🐿️', word: 'Nimble', meaning: 'quick and light on your feet', title: 'Nimble', text: 'Nimble means quick and light on your feet. Move forward 2 spaces.' },
-  { t: 'vocab', n: 2, icon: '✨', word: 'Shimmer', meaning: 'to shine with soft, tiny sparkles', title: 'Shimmer', text: 'Shimmer means to shine with soft, tiny sparkles. Move forward 2 spaces.' },
-  { t: 'vocab', n: 3, icon: '🎉', word: 'Splendid', meaning: 'wonderful and beautiful', title: 'Splendid', text: 'Splendid means wonderful and beautiful. Move forward 3 spaces.' },
-  { t: 'back', n: 1, icon: '🐞', title: 'Tickly Ladybug', text: 'A ladybug tickles your nose! Giggle and step back 1 space.' },
-  { t: 'rest', icon: '🧦', title: 'Cozy Sock Break', text: 'Time to wiggle your cozy socks! Take a cozy rest this turn, then play on.' },
-  { t: 'back', n: 1, icon: '🌸', title: 'Sniff the Flowers', text: 'Stop to sniff the pretty flowers. Take a happy breath and step back 1 space.' },
+  // 10 Classic movement cards
+  { t: 'move', n: 1, icon: '🍃', title: 'Little Leaf Step',  text: 'A little leaf floats by. Move forward 1 space.' },
+  { t: 'move', n: 1, icon: '🐞', title: 'Ladybug Walk',      text: 'Walk gently like a ladybug. Move forward 1 space.' },
+  { t: 'move', n: 2, icon: '🌼', title: 'Flower Hop',        text: 'Hop from flower to flower. Move forward 2 spaces.' },
+  { t: 'move', n: 2, icon: '🐝', title: 'Buzzy Bee',         text: 'Bzzz! A friendly bee zooms by. Move forward 2 spaces.' },
+  { t: 'move', n: 2, icon: '🐚', title: 'Shell Treasure',    text: 'You found a shiny shell! Move forward 2 spaces.' },
+  { t: 'move', n: 3, icon: '🐰', title: 'Bunny Bounce',      text: 'Boing, boing! Bounce like Betty. Move forward 3 spaces.' },
+  { t: 'move', n: 3, icon: '⭐', title: 'Star Light',        text: 'A twinkly star lights the trail. Move forward 3 spaces.' },
+  { t: 'move', n: 3, icon: '🫐', title: 'Berry Basket',      text: 'Pick a basket of sweet berries. Move forward 3 spaces.' },
+  { t: 'move', n: 4, icon: '🍂', title: 'Gentle Breeze',     text: 'A warm breeze carries your leaf boat! Move forward 4 spaces.' },
+  { t: 'move', n: 4, icon: '🌈', title: 'Rainbow Path',      text: 'Follow the bright rainbow path! Move forward 4 spaces.' },
+
+  // 8 Living-room silly action cards
+  { t: 'move', n: 2, icon: '🐇', title: 'Hop Like Betty',     text: 'Hop like Betty 3 times! Move forward 2 spaces.', play: true },
+  { t: 'move', n: 3, icon: '🐻', title: 'Cozy Bear Hug',      text: 'Give someone a cozy bear hug! Move forward 3 spaces.', play: true },
+  { t: 'move', n: 2, icon: '🦦', title: 'Otter Waddle',       text: 'Waddle like the 5 little otters! Move forward 2 spaces.', play: true },
+  { t: 'move', n: 3, icon: '🌟', title: 'Twinkling Star',     text: 'Stretch up tall like a twinkling star! Move forward 3 spaces.', play: true },
+  { t: 'move', n: 2, icon: '🦋', title: 'Butterfly Wings',    text: 'Flap your butterfly wings softly! Move forward 2 spaces.', play: true },
+  { t: 'move', n: 2, icon: '🔢', title: 'Count the Otters',   text: 'Count all 5 little otters out loud! Move forward 2 spaces.', play: true },
+  { t: 'move', n: 3, icon: '💃', title: 'Happy Little Spin',  text: 'Do one happy little spin! Move forward 3 spaces.', play: true },
+  { t: 'move', n: 2, icon: '🐸', title: 'Friendly Ribbit',    text: 'Give a silly frog ribbit! Move forward 2 spaces.', play: true },
+
+  // 5 Kindness / teamwork cards (+1 Star!)
+  { t: 'kindness', n: 1, icon: '🏮', title: 'Sharing Lanterns',  text: 'Share your warm light! You and the friend behind move +1 & earn ⭐.' },
+  { t: 'kindness', n: 1, icon: '🤝', title: 'Helping Paws',      text: 'Hold hands along the trail! You and a friend move +1 & earn ⭐.' },
+  { t: 'kindness', n: 1, icon: '🧺', title: 'Cozy Picnic Share', text: 'Share sweet biscuits! You and the friend behind move +1 & earn ⭐.' },
+  { t: 'kindness', n: 1, icon: '✨', title: 'Firefly Friends',   text: 'Everyone shines together! All friends hop +1 & earn ⭐.' , all: true },
+  { t: 'kindness', n: 2, icon: '🦦', title: 'Otter Teamwork',    text: 'Teamwork is fun! You move +2 and the friend behind moves +1 & earns ⭐.' },
+
+  // 10 Cozy Vocabulary Word Cards (+1 Star!)
+  { t: 'word', n: 2, icon: '🧣', word: 'snug',      title: 'Cozy Word', text: 'Warm, safe, and cozy. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '⛵', word: 'glide',     title: 'Cozy Word', text: 'Move along smoothly and softly. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '☀️', word: 'radiant',   title: 'Cozy Word', text: 'Shining with a warm, happy light. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '🐾', word: 'nimble',    title: 'Cozy Word', text: 'Quick, light, and bouncy on your feet. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '✨', word: 'shimmer',   title: 'Cozy Word', text: 'Sparkle with a soft, gentle glow. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 3, icon: '🌟', word: 'splendid',  title: 'Cozy Word', text: 'Wonderful, bright, and extra special! Hop forward 3 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '🔭', word: 'marvel',    title: 'Cozy Word', text: 'Look at something with happy wonder. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '🛏️', word: 'nestle',    title: 'Cozy Word', text: 'Snuggle down soft and close. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '😊', word: 'cheerful',  title: 'Cozy Word', text: 'Full of bright smiles and giggles. Hop forward 2 spaces & earn ⭐!' },
+  { t: 'word', n: 2, icon: '🌸', word: 'delicate',  title: 'Cozy Word', text: 'Soft, tiny, and gentle to touch. Hop forward 2 spaces & earn ⭐!' },
+
+  // 3 Gentle giggly twists
+  { t: 'back', n: 1, icon: '💦', title: 'Silly Puddle',      text: 'Splash! Hop back 1 tiny step and give a big giggle!' },
+  { t: 'back', n: 1, icon: '🪶', title: 'Tickly Feather',    text: 'Wiggle your nose and step back 1 cozy space!' },
+  { t: 'back', n: 1, icon: '🦋', title: 'Butterfly Detour',  text: 'Chase a pretty butterfly 1 step back and earn ⭐!', star: true },
 ];
-const STYLE = {
-  move:    { tag: 'Move',          bg: '#FFF4D6', bd: '#F2C45A', title: '#8A5A3A' },
-  kind:    { tag: 'Kindness',      bg: '#FFE9EF', bd: '#F0A0B8', title: '#B5567A' },
-  kindall: { tag: 'Kindness',      bg: '#FFE9EF', bd: '#F0A0B8', title: '#B5567A' },
-  help:    { tag: 'Teamwork',      bg: '#FFE9EF', bd: '#F0A0B8', title: '#B5567A' },
-  vocab:   { tag: 'Cozy Word ⭐',   bg: '#F1EAFC', bd: '#B9A3E3', title: '#7A5AA8' },
-  back:    { tag: 'Silly Twist',   bg: '#E8F6EC', bd: '#8CC9A3', title: '#4F8A62' },
-  rest:    { tag: 'Cozy Rest',     bg: '#E6F3FB', bd: '#8FC3E0', title: '#4F86A6' },
-  special: { tag: 'Trail Surprise', bg: '#FFF0E0', bd: '#F0A868', title: '#B5624A' },
-};
 
+/* ================= 6 COZY WHEEL SLICES ================= */
+const WHEEL_SLICES = [
+  { id: 'hop3',    icon: '🚀', label: '+3 Hop!',      color: '#FFD97D', text: 'Super Hop! Move forward 3 spaces!' },
+  { id: 'star2',   icon: '⭐', label: '+2 & Star',    color: '#FFB5C8', text: 'Star Jump! Move forward 2 spaces & earn ⭐!' },
+  { id: 'all1',    icon: '🤝', label: 'All +1!',      color: '#B5E6C8', text: 'Kindness Spin! Everyone hops forward 1 space!' },
+  { id: 'bonus',   icon: '🃏', label: 'Bonus Card',   color: '#B9DFF5', text: 'Lucky Card! Draw a bonus card right away!' },
+  { id: 'dance2',  icon: '💃', label: 'Dance +2',     color: '#DFC5F5', text: 'Silly 3-second dance, then hop forward 2 spaces!' },
+  { id: 'stars2',  icon: '🌟', label: '2 Stars +1',   color: '#FFC89B', text: 'Treasure Sparkle! Earn 2 ⭐ and hop forward 1 space!' },
+];
+
+/* ================= STATE ================= */
 const $ = (id) => document.getElementById(id);
-const sleep = (ms) => new Promise(r => setTimeout(r, ms));
-const plName = (p) => p.char.name + (p.bot ? ' (helper)' : '');
-const spaceName = (i) => i === 0 ? 'Start' : i >= FINISH ? 'the Cozy Cottage' : 'space ' + i;
-
-/* ---------------- sound ---------------- */
-let soundOn = true, voiceOn = false, actx = null;
-function ac() { if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (actx && actx.state === 'suspended') actx.resume(); return actx; }
-function tone(freq, t0, dur, type = 'sine', vol = 0.18) {
-  const c = ac(); if (!c || !soundOn) return;
-  const o = c.createOscillator(), g = c.createGain();
-  o.type = type; o.frequency.value = freq;
-  const t = c.currentTime + t0;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
-}
-const sfx = {
-  hop: (i = 0) => { tone(520 + i * 40, 0, 0.16, 'sine', 0.16); tone(780 + i * 40, 0.03, 0.12, 'triangle', 0.06); },
-  flip: () => { tone(660, 0, 0.12, 'triangle', 0.12); tone(880, 0.08, 0.16, 'triangle', 0.12); },
-  sparkle: () => { [784, 988, 1175, 1568].forEach((f, i) => tone(f, i * 0.08, 0.25, 'sine', 0.12)); },
-  splash: () => { tone(300, 0, 0.18, 'sine', 0.16); tone(220, 0.1, 0.22, 'sine', 0.14); tone(420, 0.2, 0.18, 'sine', 0.1); },
-  giggle: () => { [700, 600, 760, 640, 820].forEach((f, i) => tone(f, i * 0.09, 0.12, 'triangle', 0.12)); },
-  kind: () => { tone(523, 0, 0.3, 'sine', 0.14); tone(659, 0.08, 0.3, 'sine', 0.14); tone(784, 0.16, 0.4, 'sine', 0.14); },
-  win: () => { [523, 659, 784, 1047, 784, 1047, 1319].forEach((f, i) => tone(f, i * 0.16, 0.45, 'triangle', 0.16)); },
-  click: () => tone(600, 0, 0.08, 'sine', 0.1),
-};
-function speak(text) {
-  if (!voiceOn || !('speechSynthesis' in window)) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/[\p{Emoji_Presentation}\uFE0F]/gu, ''));
-    u.rate = 0.88; u.pitch = 1.1; u.lang = 'en-US';
-    const vs = speechSynthesis.getVoices();
-    const v = vs.find(v => /en[-_](US|GB)/i.test(v.lang) && /female|samantha|karen|google uk english female|zira/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang));
-    if (v) u.voice = v;
-    speechSynthesis.speak(u);
-  } catch (e) {}
-}
-
-/* ---------------- setup ---------------- */
+let selectedCourseId = window.COURSES[0].id;
+let course = window.COURSES[0];
 let playerCount = 3;
-let picks = ['amber', 'bramble', 'betty']; // in player order; helper appended for 1 player
-const charGrid = $('charGrid');
-CHARS.forEach(c => {
-  const b = document.createElement('button');
-  b.className = 'charCard'; b.dataset.id = c.id;
-  b.style.setProperty('--pc', c.ring); b.style.setProperty('--softbg', c.soft);
-  b.innerHTML = `<img src="assets/token_${c.id}.png" alt="${c.name}"><span class="nm">${c.name}</span><span class="who hidden"></span>`;
-  b.addEventListener('click', () => toggleChar(c.id));
-  charGrid.appendChild(b);
-});
-function toggleChar(id) {
-  sfx.click();
-  const i = picks.indexOf(id);
-  if (i >= 0) picks.splice(i, 1);
-  else { if (picks.length >= playerCount) picks.shift(); picks.push(id); }
-  renderSetup();
-}
-function renderSetup() {
-  document.querySelectorAll('#countChoices .choice').forEach(b => b.classList.toggle('on', +b.dataset.count === playerCount));
-  const need = playerCount;
-  $('countHint').textContent = playerCount === 1
-    ? 'You play one character, and a friendly helper plays another one.'
-    : `Tap ${need} characters, one for each player.`;
-  const helper = playerCount === 1 ? CHARS.find(c => !picks.includes(c.id)) : null;
-  charGrid.querySelectorAll('.charCard').forEach(b => {
-    const id = b.dataset.id, who = b.querySelector('.who');
-    const idx = picks.indexOf(id);
-    b.classList.toggle('on', idx >= 0);
-    b.classList.remove('helper');
-    if (idx >= 0) { who.classList.remove('hidden'); who.textContent = playerCount === 1 ? 'You' : 'Player ' + (idx + 1); }
-    else if (helper && helper.id === id) { who.classList.remove('hidden'); who.textContent = '🤖 Helper'; b.classList.add('helper', 'on'); }
-    else who.classList.add('hidden');
-  });
-  $('startBtn').disabled = picks.length < playerCount;
-}
-document.querySelectorAll('#countChoices .choice').forEach(b => b.addEventListener('click', () => {
-  sfx.click();
-  playerCount = +b.dataset.count;
-  if (picks.length > playerCount) picks = picks.slice(picks.length - playerCount);
-  while (picks.length < playerCount) { const c = CHARS.find(c => !picks.includes(c.id)); picks.push(c.id); }
-  renderSetup();
-}));
-renderSetup();
-
-/* ---------------- game state ---------------- */
-let players = [], turn = 0, busy = false, over = false, deck = [], discard = [];
+let pickedChars = ['amber', 'bramble', 'betty'];
+let players = [];
+let turn = 0;
+let deck = [];
+let mode = 'setup'; // setup | draw | wait | wheel | win
+let soundOn = true;
+let voiceOn = false;
+let wheelAngle = 0;
+let wheelSpinning = false;
 let tokenEls = {};
+let forcedCardPredicate = null;
+let fwTimer = null;
+let sessionId = 0;
 
-function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-function drawFromDeck() { if (!deck.length) { deck = shuffle(discard); discard = []; } const c = deck.pop(); discard.push(c); return c; }
+/* ================= WEB AUDIO (GENTLE CHIMES) ================= */
+let audioCtx = null;
+function ensureAudio() {
+  if (!soundOn) return null;
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+  return audioCtx;
+}
+
+function tone(freq, dur = 0.16, type = 'sine', vol = 0.12, delay = 0) {
+  const ctx = ensureAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime + delay;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, now);
+  gain.gain.setValueAtTime(0.001, now);
+  gain.gain.exponentialRampToValueAtTime(vol, now + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+
+function playCharChime(charId) {
+  if (charId === 'amber')   { tone(523.25, .14, 'triangle', .11, 0); tone(659.25, .16, 'triangle', .11, .07); tone(783.99, .18, 'sine', .1, .14); }
+  else if (charId === 'bramble') { tone(392.00, .16, 'sine', .12, 0); tone(493.88, .18, 'sine', .11, .08); tone(587.33, .2, 'triangle', .1, .16); }
+  else if (charId === 'betty')   { tone(659.25, .12, 'sine', .1, 0); tone(783.99, .14, 'sine', .1, .06); tone(987.77, .18, 'sine', .09, .12); }
+  else { [523.25, 587.33, 659.25, 783.99, 880.00].forEach((f, i) => tone(f, .11, 'sine', .09, i * .045)); }
+}
+function playHopSound(step) { tone(440 + step * 52, .11, 'triangle', .09); }
+function playCardFlip() { tone(360, .09, 'sine', .08, 0); tone(540, .12, 'triangle', .09, .05); }
+function playStarChime() { tone(783.99, .13, 'sine', .1, 0); tone(1046.5, .22, 'sine', .11, .08); }
+function playShortcutWhoosh() { [440, 523, 659, 784, 1046].forEach((f, i) => tone(f, .13, 'triangle', .1, i * .055)); }
+function playWheelTick() { tone(620, .045, 'triangle', .08); }
+function playFanfare() {
+  const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+  const times = [0, .11, .22, .34, .50, .62];
+  notes.forEach((f, i) => tone(f, i === notes.length - 1 ? .45 : .16, 'triangle', .13, times[i]));
+}
+
+function speak(text) {
+  if (!voiceOn || !window.speechSynthesis) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ''));
+    u.rate = 0.92;
+    u.pitch = 1.08;
+    window.speechSynthesis.speak(u);
+  } catch {}
+}
+
+/* ================= SETUP SCREEN ================= */
+function renderCourseGrid() {
+  const grid = $('courseGrid');
+  grid.innerHTML = '';
+  window.COURSES.forEach((c) => {
+    const btn = document.createElement('button');
+    btn.className = 'courseCard ' + c.themeClass + (c.id === selectedCourseId ? ' on' : '');
+    btn.dataset.courseId = c.id;
+    btn.innerHTML = `
+      <span class="coursePickBadge">Selected ✓</span>
+      <div class="courseIcon" aria-hidden="true">${c.icon}</div>
+      <div class="courseInfo">
+        <div class="courseTitle">${c.name}</div>
+        <div class="courseDesc">${c.desc}</div>
+        <span class="courseFinish">${c.finishIcon} Goal: ${c.finishName}</span>
+      </div>`;
+    btn.addEventListener('click', () => {
+      selectedCourseId = c.id;
+      tone(587.33, .1, 'sine', .08);
+      renderCourseGrid();
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function renderCharGrid() {
+  const grid = $('charGrid');
+  grid.innerHTML = '';
+  CHARS.forEach((ch) => {
+    const idx = pickedChars.indexOf(ch.id);
+    const btn = document.createElement('button');
+    btn.className = 'charCard' + (idx >= 0 ? ' on' : '');
+    btn.style.setProperty('--pc', ch.ring);
+    btn.style.setProperty('--ps', ch.soft);
+    let badge = '';
+    if (idx >= 0) {
+      badge = (playerCount === 1 && idx === 1) ? 'Helper' : ('P' + (idx + 1));
+    }
+    btn.innerHTML = `
+      ${badge ? `<span class="who">${badge}</span>` : ''}
+      <img src="${ch.img}" alt="${ch.name}">
+      <span class="nm">${ch.name}</span>`;
+    btn.addEventListener('click', () => toggleChar(ch.id));
+    grid.appendChild(btn);
+  });
+}
+
+function neededChars() { return playerCount === 1 ? 2 : playerCount; }
+
+function syncPickedChars() {
+  const need = neededChars();
+  while (pickedChars.length > need) pickedChars.pop();
+  for (const ch of CHARS) {
+    if (pickedChars.length >= need) break;
+    if (!pickedChars.includes(ch.id)) pickedChars.push(ch.id);
+  }
+}
+
+function toggleChar(id) {
+  const need = neededChars();
+  const i = pickedChars.indexOf(id);
+  if (i >= 0) {
+    if (pickedChars.length > 1) pickedChars.splice(i, 1);
+  } else {
+    if (pickedChars.length >= need) pickedChars.shift();
+    pickedChars.push(id);
+  }
+  syncPickedChars();
+  playCharChime(id);
+  renderCharGrid();
+}
+
+function initSetup() {
+  renderCourseGrid();
+  syncPickedChars();
+  renderCharGrid();
+  document.querySelectorAll('#countChoices .choice').forEach((b) => {
+    b.addEventListener('click', () => {
+      playerCount = +b.dataset.count;
+      document.querySelectorAll('#countChoices .choice').forEach(x => x.classList.toggle('on', x === b));
+      syncPickedChars();
+      renderCharGrid();
+      tone(523.25, .1, 'sine', .08);
+    });
+  });
+  $('startBtn').addEventListener('click', startGame);
+}
+
+/* ================= WHEEL SVG BUILDER ================= */
+function buildWheelSvg() {
+  const svg = $('wheelSvg');
+  const cx = 180, cy = 180, r = 172;
+  const n = WHEEL_SLICES.length;
+  const step = (Math.PI * 2) / n;
+  let html = '';
+  for (let i = 0; i < n; i++) {
+    const a0 = -Math.PI / 2 + i * step - step / 2;
+    const a1 = a0 + step;
+    const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+    const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+    const sl = WHEEL_SLICES[i];
+    html += `<path d="M ${cx} ${cy} L ${x0.toFixed(1)} ${y0.toFixed(1)} A ${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${sl.color}" stroke="#FFFDF6" stroke-width="4"/>`;
+    const deg = i * (360 / n);
+    html += `<g transform="translate(${cx},${cy}) rotate(${deg})">
+      <text x="0" y="-116" text-anchor="middle" font-size="34">${sl.icon}</text>
+      <text x="0" y="-82" text-anchor="middle" font-family="Fredoka, sans-serif" font-weight="700" font-size="18" fill="#5B3F28">${sl.label}</text>
+    </g>`;
+  }
+  svg.innerHTML = html;
+}
+
+/* ================= GAME START & RENDERING ================= */
+function shuffleDeck() {
+  deck = CARDS.slice();
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+}
 
 function startGame() {
-  const chosen = picks.map(id => CHARS.find(c => c.id === id));
-  players = chosen.map((c, i) => ({ char: c, pos: 0, skip: false, bot: false, idx: i }));
-  if (playerCount === 1) { const h = CHARS.find(c => !picks.includes(c.id)); players.push({ char: h, pos: 0, skip: false, bot: true, idx: 1 }); }
-  turn = 0; over = false; busy = false;
-  deck = shuffle(CARDS.slice()); discard = [];
-  $('setup').classList.add('hidden'); $('game').classList.remove('hidden'); $('win').classList.add('hidden');
-  buildTokens();
-  setupAmbient();
-  boardSvgEl() && boardSvgEl().classList.remove('won');
-  showCardBack();
-  renderTurn();
-  setMsg('<span class="msgText">Press <b>Draw a Card!</b> to begin.</span>');
-  setAction('draw');
-  focusAction();
-  maybeBot();
-}
-function showSetup() {
-  $('win').classList.add('hidden'); $('game').classList.add('hidden'); $('setup').classList.remove('hidden');
-  over = true;
-  setTimeout(() => $('startBtn').focus(), 50);
+  sessionId++;
+  if (fwTimer) { clearInterval(fwTimer); fwTimer = null; }
+  course = window.COURSES.find(c => c.id === selectedCourseId) || window.COURSES[0];
+  syncPickedChars();
+  players = pickedChars.map((cid, idx) => {
+    const ch = CHARS.find(c => c.id === cid);
+    return {
+      char: ch,
+      pos: 0,
+      stars: 0,
+      hops: 0,
+      kindness: 0,
+      shortcuts: 0,
+      skip: false,
+      bot: playerCount === 1 && idx === 1,
+    };
+  });
+  turn = 0;
+  mode = 'draw';
+  shuffleDeck();
+
+  $('setup').classList.add('hidden');
+  $('win').classList.add('hidden');
+  $('wheelOverlay').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  $('game').dataset.course = course.id;
+
+  // Update branding & card back
+  $('courseBrand').innerHTML = `<span class="brandIcon">${course.icon}</span> <span class="brandText">${course.name}</span>`;
+  $('deckEmoji').textContent = course.icon;
+  $('cardBackEmoji').textContent = course.icon;
+
+  // Render course SVG
+  $('boardHost').innerHTML = course.renderSvg();
+  $('floatLayer').innerHTML = '';
+
+  // Create character tokens
+  const layer = $('tokenLayer');
+  layer.innerHTML = '';
+  tokenEls = {};
+  players.forEach((p) => {
+    const el = document.createElement('div');
+    el.className = 'token';
+    el.style.setProperty('--pc', p.char.ring);
+    el.style.setProperty('--ps', p.char.soft);
+    el.innerHTML = `<div class="tokenFrame"><img src="${p.char.img}" alt="${p.char.name}"></div>`;
+    layer.appendChild(el);
+    tokenEls[p.char.id] = el;
+  });
+
+  // Reset card to back
+  $('card').classList.remove('flipped');
+  layoutTokens();
+  updateHud();
+  setMsg(`Welcome to ${course.name}! Press <b>Draw a Card!</b> for ${players[0].char.name}.`);
+  playCharChime(players[0].char.id);
+  $('actionBtn').focus();
 }
 
-function buildTokens() {
-  const layer = $('tokenLayer'); layer.innerHTML = ''; tokenEls = {};
-  players.forEach(p => {
-    const d = document.createElement('div'); d.className = 'token';
-    d.innerHTML = `<span class="tokBob"><img src="assets/token_${p.char.id}.png" alt="${p.char.name}"></span>` + (p.bot ? '<span class="botTag">🤖</span>' : '');
-    layer.appendChild(d); tokenEls[p.char.id] = d;
-  });
-  layoutTokens(false);
+function posPct(spaceIdx, offsetIdx = 0, totalAtSpace = 1) {
+  const [x, y] = course.pos[Math.max(0, Math.min(FINISH, spaceIdx))];
+  let ox = 0, oy = 0;
+  if (totalAtSpace > 1) {
+    const spread = [[-22, -16], [22, -16], [-22, 16], [22, 16]];
+    const pair = spread[offsetIdx % spread.length];
+    ox = pair[0]; oy = pair[1];
+  }
+  return { left: ((x + ox) / 1600) * 100, top: ((y + oy) / 900) * 100 };
 }
-function layoutTokens(animate = true) {
+
+function layoutTokens() {
   const groups = {};
-  players.forEach(p => { (groups[p.pos] = groups[p.pos] || []).push(p); });
-  players.forEach(p => {
-    const g = groups[p.pos], k = g.indexOf(p), n = g.length;
-    let dx = 0, dy = 0;
-    if (n === 2) { dx = k === 0 ? -24 : 24; dy = k === 0 ? -14 : 14; }
-    else if (n > 2) { const ang = -Math.PI / 2 + (2 * Math.PI * k) / n; dx = Math.cos(ang) * 32; dy = Math.sin(ang) * 32; }
-    if (p.pos === 0 && n > 1) { dx *= 0.85; dy *= 0.85; }
-    const [x, y] = POS[p.pos];
+  players.forEach((p) => { (groups[p.pos] = groups[p.pos] || []).push(p); });
+  players.forEach((p, idx) => {
+    const g = groups[p.pos];
+    const slot = g.indexOf(p);
+    const { left, top } = posPct(p.pos, slot, g.length);
     const el = tokenEls[p.char.id];
-    el.style.transition = animate ? '' : 'none';
-    el.style.left = ((x + dx) / BW * 100) + '%';
-    el.style.top = ((y + dy) / BH * 100) + '%';
-    el.style.zIndex = String(10 + k + (players[turn] === p ? 5 : 0));
-    el.classList.toggle('active', players[turn] === p && !over);
+    if (!el) return;
+    el.style.left = left + '%';
+    el.style.top = top + '%';
+    el.classList.toggle('active', idx === turn && mode !== 'win');
   });
 }
 
+function updateHud() {
+  const cur = players[turn];
+  if (!cur) return;
+  $('turnCard').style.setProperty('--tc', cur.char.ring);
+  $('turnImg').src = cur.char.img;
+  $('turnName').textContent = cur.char.name + (cur.bot ? ' (Helper)' : '');
+  $('turnStarPill').textContent = '⭐ ' + cur.stars;
 
-/* ---------------- v3 animation helpers ---------------- */
-const SVGNS = 'http://www.w3.org/2000/svg';
-const boardSvgEl = () => document.querySelector('#boardInner svg');
-function fxEl(cls, x, y, html, vars = {}) {
-  const e = document.createElement('div'); e.className = cls;
-  if (html != null) e.innerHTML = html;
-  e.style.left = (x / BW * 100) + '%'; e.style.top = (y / BH * 100) + '%';
-  for (const k in vars) e.style.setProperty(k, vars[k]);
-  $('floatLayer').appendChild(e);
-  return e;
-}
-function later(e, ms) { setTimeout(() => e.remove(), ms); }
-function starBurst(x, y, glyphs = ['⭐', '✨', '🌟'], n = 10, spread = 70) {
-  for (let i = 0; i < n; i++) {
-    const a = (Math.PI * 2 * i) / n + Math.random() * .4, d = spread * (.6 + Math.random() * .6);
-    const e = fxEl('fx fxStar', x, y, glyphs[i % glyphs.length], { '--dx': (Math.cos(a) * d).toFixed(0) + 'px', '--dy': (Math.sin(a) * d).toFixed(0) + 'px', '--rot': (Math.random() * 180 - 90).toFixed(0) + 'deg', '--dur': (.8 + Math.random() * .4).toFixed(2) + 's' });
-    later(e, 1400);
+  const btn = $('actionBtn');
+  if (mode === 'draw') {
+    btn.disabled = cur.bot;
+    btn.textContent = cur.bot ? `${cur.char.name} is drawing...` : 'Draw a Card! 🃏';
+  } else if (mode === 'wait') {
+    btn.disabled = true;
+    btn.textContent = 'Hopping along... ✨';
   }
-}
-function riseBits(x, y, glyphs, n = 6) {
-  for (let i = 0; i < n; i++) {
-    const e = fxEl('fx fxRise', x + (Math.random() * 90 - 45), y + 10, glyphs[i % glyphs.length], { '--dx': (Math.random() * 50 - 25).toFixed(0) + 'px', '--delay': (i * .14).toFixed(2) + 's', '--dur': (1.6 + Math.random() * .5).toFixed(2) + 's' });
-    later(e, 3200);
-  }
-}
-function splashRings(x, y, n = 3) {
-  for (let i = 0; i < n; i++) { const e = fxEl('splashRing', x, y, null, { '--delay': (i * .28).toFixed(2) + 's' }); later(e, 1800 + i * 300); }
-}
-function landRing(p) {
-  const el = tokenEls[p.char.id]; if (!el) return;
-  const x = parseFloat(el.style.left) / 100 * BW, y = parseFloat(el.style.top) / 100 * BH;
-  const r = fxEl('landRing', x, y + 16); later(r, 700);
-  el.classList.remove('land'); void el.offsetWidth; el.classList.add('land');
-  setTimeout(() => el.classList.remove('land'), 300);
-}
-function tokenPoint(p) {
-  const el = tokenEls[p.char.id];
-  return [parseFloat(el.style.left) / 100 * BW, parseFloat(el.style.top) / 100 * BH];
-}
-const BADGE_COLORS = { move: '#D98A2B', shortcut: '#D9648F', splash: '#3F8FBF', bonus: '#C9921E', kind: '#C8557F', giggle: '#5E9A55', silly: '#5E9A55' };
-function badge(p, text, kind = 'move') {
-  const [x, y] = tokenPoint(p);
-  const f = document.createElement('div'); f.className = 'float badge'; f.textContent = text;
-  f.style.setProperty('--bc', BADGE_COLORS[kind] || BADGE_COLORS.move);
-  f.style.left = (x / BW * 100) + '%'; f.style.top = ((y - 46) / BH * 100) + '%';
-  $('floatLayer').appendChild(f); setTimeout(() => f.remove(), 1900);
+
+  const sc = $('scores');
+  sc.innerHTML = '';
+  players.forEach((p, idx) => {
+    const d = document.createElement('div');
+    d.className = 'score' + (idx === turn ? ' on' : '');
+    d.style.setProperty('--pc', p.char.ring);
+    const shownPos = p.pos >= FINISH ? 'Finish!' : `${p.pos} / 30`;
+    d.innerHTML = `
+      <img src="${p.char.img}" alt="">
+      <div class="scoreInfo">
+        <div class="sn">${p.char.name}${p.bot ? ' 🤖' : ''}</div>
+        <div class="sp"><span class="st">⭐ ${p.stars}</span><span>${shownPos}</span></div>
+      </div>`;
+    sc.appendChild(d);
+  });
 }
 
-/* ambient board life: heart puffs from the cottage chimney + fluttering butterflies in the meadow */
-function heartPath(cx, cy, s) {
-  return `M${cx},${cy + 4 * s} C${cx - 7 * s},${cy - 1 * s} ${cx - 4 * s},${cy - 7 * s} ${cx},${cy - 3 * s} C${cx + 4 * s},${cy - 7 * s} ${cx + 7 * s},${cy - 1 * s} ${cx},${cy + 4 * s} Z`;
+function setMsg(html) {
+  $('msg').innerHTML = '<span>' + html + '</span>';
+  speak(html);
 }
-function setupAmbient() {
-  const svg = boardSvgEl(); if (!svg) return;
-  svg.querySelectorAll('.v3amb').forEach(e => e.remove());
-  const smoke = svg.querySelector('.smoke');
-  if (smoke) {
-    for (let i = 0; i < 2; i++) {
-      const h = document.createElementNS(SVGNS, 'path');
-      h.setAttribute('class', 'sm v3amb v3heart'); h.setAttribute('d', heartPath(46, -124, 1.1));
-      h.setAttribute('fill', i ? '#F2A7B8' : '#F4C6CF'); h.style.animationDelay = (i ? 4 : 2.4) + 's'; h.style.opacity = '0';
-      smoke.appendChild(h);
+
+/* ================= BOARD ANIMATION EFFECTS ================= */
+function addFloat(cls, leftPct, topPct, content, color, ttl = 1350, extraStyles = {}) {
+  const el = document.createElement('div');
+  el.className = 'float ' + cls;
+  el.style.left = leftPct + '%';
+  el.style.top = topPct + '%';
+  if (color) el.style.setProperty('--fc', color);
+  for (const [k, v] of Object.entries(extraStyles)) el.style.setProperty(k, v);
+  if (content) el.textContent = content;
+  $('floatLayer').appendChild(el);
+  setTimeout(() => el.remove(), ttl);
+}
+
+function showLandingRing(spaceIdx, color) {
+  const { left, top } = posPct(spaceIdx);
+  addFloat('ring', left, top, '', color, 650);
+}
+
+function showBadge(spaceIdx, text, color) {
+  const { left, top } = posPct(spaceIdx);
+  addFloat('badge', left, Math.max(8, top - 4), text, color, 1300);
+}
+
+function showSpeech(player, text) {
+  const { left, top } = posPct(player.pos);
+  const line = text || player.char.lines[Math.floor(Math.random() * player.char.lines.length)];
+  addFloat('speech', left, Math.max(10, top - 5.5), line, player.char.ring, 1550);
+}
+
+function showShortcutTrail(fromIdx, toIdx, icon) {
+  const p1 = posPct(fromIdx);
+  const p2 = posPct(toIdx);
+  const glyphs = [icon, '✨', '🌈', '⭐', '✨'];
+  for (let i = 0; i <= 6; i++) {
+    const t = i / 6;
+    const lx = p1.left + (p2.left - p1.left) * t;
+    const ly = p1.top + (p2.top - p1.top) * t - Math.sin(t * Math.PI) * 6;
+    setTimeout(() => {
+      addFloat('spark', lx, ly, glyphs[i % glyphs.length], null, 950, {
+        '--dx': ((Math.random() - 0.5) * 30) + 'px',
+        '--dy': (-18 - Math.random() * 24) + 'px',
+      });
+    }, i * 70);
+  }
+}
+
+function awardStar(player, count = 1) {
+  player.stars += count;
+  playStarChime();
+  const { left, top } = posPct(player.pos);
+  for (let i = 0; i < count; i++) {
+    setTimeout(() => {
+      addFloat('flyStar', left + i * 2, top - 2, '⭐', null, 1200);
+    }, i * 160);
+  }
+  updateHud();
+}
+
+function burstCardSparkles(emoji = '✨') {
+  const box = $('cardBurst');
+  box.innerHTML = '';
+  const items = [emoji, '✨', '⭐', '💛', '✦', emoji];
+  items.forEach((sym, i) => {
+    const el = document.createElement('i');
+    el.textContent = sym;
+    const ang = (Math.PI * 2 * i) / items.length;
+    el.style.setProperty('--bx', Math.round(Math.cos(ang) * 115) + 'px');
+    el.style.setProperty('--by', Math.round(Math.sin(ang) * 95) + 'px');
+    box.appendChild(el);
+  });
+  setTimeout(() => { box.innerHTML = ''; }, 820);
+}
+
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+/* ================= TURN ENGINE ================= */
+function drawCardData() {
+  if (!deck.length) shuffleDeck();
+  if (forcedCardPredicate) {
+    const idx = deck.findIndex(forcedCardPredicate);
+    forcedCardPredicate = null;
+    if (idx >= 0) return deck.splice(idx, 1)[0];
+  }
+  return deck.pop();
+}
+
+function renderCard(card) {
+  const front = $('cardFront');
+  front.className = 'cardFront';
+  let tag = 'Move';
+  if (card.t === 'word') { front.classList.add('kind-word'); tag = 'Cozy Word · ⭐'; }
+  else if (card.t === 'kindness') { front.classList.add('kind-kindness'); tag = 'Kindness · ⭐'; }
+  else if (card.play) { front.classList.add('kind-play'); tag = 'Silly Move!'; }
+  else if (card.t === 'back') { front.classList.add('kind-back'); tag = 'Giggly Twist'; }
+
+  $('cardTag').textContent = tag;
+  $('cardIcon').textContent = card.icon;
+  $('cardTitle').textContent = card.title;
+  $('cardWord').textContent = card.word ? ('“' + card.word + '”') : '';
+  $('cardText').textContent = card.text;
+}
+
+async function hopPlayer(player, delta, labelPrefix = '') {
+  const steps = Math.abs(delta);
+  const dir = delta >= 0 ? 1 : -1;
+  const el = tokenEls[player.char.id];
+
+  for (let s = 1; s <= steps; s++) {
+    const nextPos = Math.max(0, Math.min(FINISH, player.pos + dir));
+    if (nextPos === player.pos) break;
+    player.pos = nextPos;
+    if (dir > 0) player.hops += 1;
+    layoutTokens();
+    if (el) {
+      el.classList.remove('hop');
+      void el.offsetWidth;
+      el.classList.add('hop');
+    }
+    playHopSound(s);
+    showLandingRing(player.pos, player.char.ring);
+    updateHud();
+    await wait(390);
+    if (player.pos >= FINISH) break;
+  }
+
+  if (labelPrefix) {
+    showBadge(player.pos, labelPrefix, player.char.ring);
+  }
+}
+
+function findBehindFriend(curPlayer) {
+  const others = players.filter(p => p !== curPlayer);
+  if (!others.length) return null;
+  others.sort((a, b) => a.pos - b.pos);
+  return others[0];
+}
+
+async function takeTurn(isBonus = false) {
+  if (mode !== 'draw') return;
+  const sid = sessionId;
+  const p = players[turn];
+  mode = 'wait';
+  updateHud();
+
+  // Check if resting this turn
+  if (p.skip && !isBonus) {
+    p.skip = false;
+    setMsg(`${p.char.name} takes a cozy rest this turn and waves hello!`);
+    showSpeech(p, 'Cozy rest!');
+    playCharChime(p.char.id);
+    await wait(1150);
+    if (sid !== sessionId) return;
+    advanceTurn();
+    return;
+  }
+
+  // Flip card
+  const card = drawCardData();
+  $('card').classList.remove('flipped');
+  await wait(80);
+  renderCard(card);
+  playCardFlip();
+  $('card').classList.add('flipped');
+  burstCardSparkles(card.icon);
+  await wait(620);
+
+  // Execute card
+  if (card.t === 'move') {
+    setMsg(`${p.char.name} drew <b>${card.title}</b> and hopped forward ${card.n}!`);
+    await hopPlayer(p, card.n, '+' + card.n + '!');
+    showSpeech(p);
+  } else if (card.t === 'word') {
+    setMsg(`Cozy word <b>${card.word}</b>! ${p.char.name} hopped +${card.n} and earned ⭐!`);
+    await hopPlayer(p, card.n, '“' + card.word + '” +' + card.n);
+    awardStar(p, 1);
+    showSpeech(p, 'So ' + card.word + '!');
+  } else if (card.t === 'kindness') {
+    p.kindness += 1;
+    if (card.all) {
+      setMsg(`<b>${card.title}</b>! Every friend hops forward 1 space and earns ⭐!`);
+      for (const pl of players) {
+        await hopPlayer(pl, 1, 'Kindness +1');
+        awardStar(pl, 1);
+      }
+      showSpeech(p, 'Teamwork!');
+    } else {
+      const friend = findBehindFriend(p);
+      setMsg(`<b>${card.title}</b>! ${p.char.name} and ${friend ? friend.char.name : 'a friend'} move forward & earn ⭐!`);
+      await hopPlayer(p, card.n, 'Kindness +' + card.n);
+      awardStar(p, 1);
+      if (friend) {
+        await hopPlayer(friend, 1, 'Friend +1');
+        awardStar(friend, 1);
+        showSpeech(friend, 'Thank you!');
+      }
+    }
+  } else if (card.t === 'back') {
+    setMsg(`${card.title}! ${p.char.name} takes 1 tiny giggly step back.`);
+    await hopPlayer(p, -card.n, 'Giggle -1');
+    if (card.star) awardStar(p, 1);
+    showSpeech(p, 'Hehe!');
+  }
+
+  if (sid !== sessionId) return;
+  // Check win
+  if (checkWin()) return;
+
+  // Check special space on current course
+  const sp = course.specials[p.pos];
+  if (sp) {
+    await wait(350);
+    const keepTurn = await handleSpecialSpace(p, sp);
+    if (checkWin()) return;
+    if (keepTurn) {
+      mode = 'draw';
+      updateHud();
+      if (p.bot) setTimeout(() => takeTurn(true), 750);
+      return;
     }
   }
-}
-const easeInOut = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-const qbez = (a, c, b, t) => { const u = 1 - t; return [u * u * a[0] + 2 * u * t * c[0] + t * t * b[0], u * u * a[1] + 2 * u * t * c[1] + t * t * b[1]]; };
-const CURVES = { '6-9': [[1250, 782], [1060, 671], [870, 660]], '14-17': [[490, 500], [775, 550], [1060, 500]] };
 
-function floatText(pos, text) {
-  const [x, y] = POS[pos];
-  const f = document.createElement('div'); f.className = 'float'; f.textContent = text;
-  f.style.left = (x / BW * 100) + '%'; f.style.top = ((y - 40) / BH * 100) + '%';
-  $('floatLayer').appendChild(f); setTimeout(() => f.remove(), 1700);
+  await wait(450);
+  if (sid !== sessionId) return;
+  advanceTurn();
 }
 
-async function hopTo(p, target) {
-  // move one space at a time with squash-and-stretch hops and a sparkle ring on each landing
-  const dir = target > p.pos ? 1 : -1;
-  let i = 0;
-  while (p.pos !== target) {
-    p.pos += dir;
-    layoutTokens(true);
-    const el = tokenEls[p.char.id];
-    el.classList.remove('hop', 'land'); void el.offsetWidth; el.classList.add('hop');
-    sfx.hop(i++);
-    renderScores();
-    await sleep(340);
-    el.classList.remove('hop');
-    landRing(p);
-    if (p.pos >= FINISH) { const [x, y] = tokenPoint(p); starBurst(x, y, ['⭐', '✨', '🌟', '🎉'], 14, 90); }
-    await sleep(90);
-  }
-}
-async function slideTo(p, target, icon) {
-  const from = p.pos;
-  const curve = CURVES[from + '-' + target];
-  const butterfly = from === 6;
-  floatText(p.pos, icon);
-  const el = tokenEls[p.char.id];
-  if (curve) {
-    // glide along the dotted shortcut / stream slide, leaving a trail
-    el.style.transition = 'none';
-    el.classList.add('sliding');
-    const dur = 1500, t0 = performance.now();
-    let lastTrail = -1;
-    await new Promise(resolve => {
-      const frame = (now) => {
-        const t = Math.min(1, (now - t0) / dur), e = easeInOut(t);
-        const [x, y] = qbez(curve[0], curve[1], curve[2], e);
-        el.style.left = (x / BW * 100) + '%'; el.style.top = ((y - 10) / BH * 100) + '%';
-        if (now - lastTrail > 120 && t < .97) {
-          lastTrail = now;
-          if (butterfly) { const b = fxEl('fx fxTrail', x + (Math.random() * 30 - 15), y + 14 + Math.random() * 16, ['🦋', '🦋', '✨'][Math.floor(Math.random() * 3)], { '--dx': (Math.random() * 30 - 15).toFixed(0) + 'px', '--dy': (-20 - Math.random() * 25).toFixed(0) + 'px' }); later(b, 950); }
-          else { const b = fxEl('fx fxTrail fxBubble', x + (Math.random() * 36 - 18), y - 6 - Math.random() * 14, null, { '--dx': (Math.random() * 20 - 10).toFixed(0) + 'px', '--dy': (-30 - Math.random() * 30).toFixed(0) + 'px', '--dur': '1.1s' }); if (Math.random() < .35) { b.classList.remove('fxBubble'); b.textContent = '💦'; } later(b, 1150); }
-        }
-        if (t < 1) requestAnimationFrame(frame); else resolve();
-      };
-      requestAnimationFrame(frame);
-    });
-    el.classList.remove('sliding');
-    p.pos = target;
-    layoutTokens(false);
-  } else {
-    p.pos = target;
-    layoutTokens(true);
-    await sleep(700);
-  }
-  sfx.sparkle();
-  landRing(p);
-  const [x, y] = tokenPoint(p);
-  starBurst(x, y, butterfly ? ['🦋', '✨', '🌸'] : ['💦', '🫧', '✨'], 8, 60);
-  await sleep(350);
-  layoutTokens(true);
-}
-/* ---------------- cards UI ---------------- */
-const cardEl = $('card');
-function showCardBack() { cardEl.classList.remove('flipped'); }
-function fillCard(c, tagOverride) {
-  const st = STYLE[c.t] || STYLE.move;
-  const front = $('cardFront');
-  front.style.setProperty('--cbg', st.bg); front.style.setProperty('--cbd', st.bd); front.style.setProperty('--ctitle', st.title);
-  $('cardTag').textContent = tagOverride || (c.play ? 'Silly Move' : st.tag);
-  $('cardIcon').textContent = c.icon;
-  if (c.t === 'vocab') { $('cardTitle').textContent = ''; $('cardWord').textContent = c.word; }
-  else { $('cardTitle').textContent = c.title; $('cardWord').textContent = ''; }
-  $('cardText').textContent = c.shownText || c.text;
-}
-async function revealCard(c, tagOverride) {
-  showCardBack();
-  await sleep(260);
-  fillCard(c, tagOverride);
-  cardEl.classList.add('flipped');
-  cardEl.classList.remove('flipPop'); void cardEl.offsetWidth; cardEl.classList.add('flipPop');
-  sfx.flip();
-  setTimeout(cardBurst, 330);
-  await sleep(720);
-}
-function cardBurst() {
-  const zone = $('cardZone');
-  zone.querySelectorAll('.cardBurst').forEach(e => e.remove());
-  const b = document.createElement('div'); b.className = 'cardBurst'; b.setAttribute('aria-hidden', 'true');
-  const glyphs = ['⭐', '✨', '🌟', '💫', '💖', '🌈'];
-  const n = 16;
-  for (let i = 0; i < n; i++) {
-    const a = (Math.PI * 2 * i) / n + Math.random() * .25;
-    const rx = 50 + Math.random() * 10, ry = 52 + Math.random() * 8;
-    const s = document.createElement('span'); s.textContent = glyphs[i % glyphs.length];
-    // percentages are relative to the span itself, so use px based on zone size
-    const W = zone.clientWidth || 300, H = zone.clientHeight || 300;
-    s.style.setProperty('--dx', (Math.cos(a) * W * rx / 100).toFixed(0) + 'px');
-    s.style.setProperty('--dy', (Math.sin(a) * H * ry / 100).toFixed(0) + 'px');
-    s.style.setProperty('--delay', (Math.random() * .12).toFixed(2) + 's');
-    b.appendChild(s);
-  }
-  zone.appendChild(b); setTimeout(() => b.remove(), 1400);
-  sfx.sparkle();
-}
-function setMsg(html) { $('msg').innerHTML = html; }
-
-/* action button modes: draw | bonus | next | giggle */
-let actionMode = 'draw';
-function setAction(mode) {
-  actionMode = mode;
-  const b = $('actionBtn');
-  b.disabled = false; b.classList.remove('glow');
-  if (mode === 'draw') { b.textContent = 'Draw a Card!'; b.classList.add('glow'); }
-  else if (mode === 'bonus') { b.textContent = '🏮 Draw Bonus Card!'; b.classList.add('glow'); }
-  else if (mode === 'giggle') { b.textContent = '🌳 Silly Move! Hop +2'; b.classList.add('glow'); }
-  else if (mode === 'next') { b.textContent = 'Next Turn ▶'; }
-  else if (mode === 'wait') { b.textContent = '…'; b.disabled = true; }
-}
-function focusAction() { setTimeout(() => { if (!$('game').classList.contains('hidden') && $('win').classList.contains('hidden')) $('actionBtn').focus(); }, 30); }
-
-function renderTurn() {
-  const p = players[turn];
-  $('turnImg').src = `assets/token_${p.char.id}.png`;
-  $('turnName').textContent = plName(p);
-  $('turnBox').style.borderColor = p.char.ring;
-  renderScores();
-  layoutTokens(true);
-}
-function renderScores() {
-  const box = $('scores'); box.innerHTML = '';
-  players.forEach((p, i) => {
-    const d = document.createElement('div'); d.className = 'score' + (i === turn && !over ? ' turn' : '');
-    d.innerHTML = `<img src="assets/token_${p.char.id}.png" alt=""><span class="sn">${plName(p)}</span>${p.skip ? '<span class="rest" title="resting next turn">💤</span>' : ''}<span class="sp">${p.pos >= FINISH ? '🏡' : p.pos === 0 ? 'Start' : p.pos + ' / 30'}</span>`;
-    box.appendChild(d);
-  });
-}
-
-/* ---------------- rules helpers ---------------- */
-function others(p) { return players.filter(q => q !== p); }
-function farthestBehind(p) {
-  // the other player with the lowest position (ties: first in turn order)
-  const o = others(p).slice().sort((a, b) => a.pos - b.pos);
-  return o[0];
-}
-function friendBehind(p) {
-  const behind = others(p).filter(q => q.pos < p.pos).sort((a, b) => b.pos - a.pos);
-  return behind[0] || farthestBehind(p);
-}
-function fillNames(text, p, q) { return text.replace('{p}', p.char.name).replace('{q}', q ? q.char.name : 'a friend'); }
-
-async function moveForward(p, n, trigger = true, badgeKind = 'move') {
-  if (n <= 0 || p.pos >= FINISH) return;
-  const target = Math.min(FINISH, p.pos + n);
-  const moved = target - p.pos;
-  await hopTo(p, target);
-  if (moved > 0) badge(p, '+' + moved + '!', badgeKind);
-  if (p.pos >= FINISH) return;
-  if (trigger) await resolveSpace(p);
-}
-async function moveBack(p, n) {
-  const target = Math.max(0, p.pos - n);
-  const moved = p.pos - target;
-  if (target !== p.pos) { await hopTo(p, target); badge(p, '−' + moved + '!', 'silly'); }
-}
-
-async function resolveSpace(p) {
-  const sp = SPECIALS[p.pos];
-  if (!sp) return;
-  const at = p.pos;
+async function handleSpecialSpace(p, sp) {
   if (sp.kind === 'shortcut') {
-    setMsg(`${sp.icon} <b>${sp.title}!</b> ${sp.text}`);
-    speak(sp.title + '. ' + sp.text);
-    await revealSpecial(sp);
-    await slideTo(p, sp.to, sp.icon);
-    badge(p, at === 6 ? 'Shortcut!' : 'Wheee!', 'shortcut');
-  } else if (sp.kind === 'skip') {
+    p.shortcuts += 1;
+    setMsg(`${sp.icon} <b>${sp.title}</b>! ${p.char.name} zooms ahead to space ${sp.to}!`);
+    playShortcutWhoosh();
+    showShortcutTrail(p.pos, sp.to, sp.icon);
+    showBadge(p.pos, 'Shortcut!', p.char.ring);
+    await wait(420);
+    p.pos = sp.to;
+    layoutTokens();
+    showLandingRing(p.pos, p.char.ring);
+    showSpeech(p, 'Wheee!');
+    updateHud();
+    await wait(650);
+    return false;
+  }
+  if (sp.kind === 'skip') {
     p.skip = true;
-    sfx.splash();
-    splashRings(1470, 612, 3);
-    { const fp = boardSvgEl() && boardSvgEl().querySelector('.frogHop'); if (fp) { fp.style.animation = 'none'; void fp.getBoundingClientRect(); fp.style.animation = ''; } }
-    splashRings(...tokenPoint(p), 2);
-    badge(p, 'Splash!', 'splash');
-    setMsg(`${sp.icon} <b>${sp.title}!</b> ${p.char.name}: ${sp.text}`);
-    speak(sp.title + '. ' + sp.text);
-    await revealSpecial(sp);
-    renderScores();
-  } else if (sp.kind === 'picnic') {
-    const q = farthestBehind(p);
-    sfx.kind();
-    const txt = q ? fillNames(sp.text, p, q) : sp.text;
-    setMsg(`${sp.icon} <b>${sp.title}!</b> ${txt}`);
-    speak(sp.title + '. ' + txt);
-    await revealSpecial({ ...sp, text: txt });
-    riseBits(...tokenPoint(p), ['💖', '🍪', '💕', '🧺'], 7);
-    badge(p, 'Kindness!', 'kind');
-    await moveForward(p, 1, false, 'kind');
-    if (q && q.pos < FINISH) { riseBits(...tokenPoint(q), ['💖', '🍪'], 4); await moveForward(q, 1, false, 'kind'); }
-    layoutTokens(true);
-  } else if (sp.kind === 'bonus') {
-    sfx.sparkle();
-    lanternShimmer(p);
-    setMsg(`${sp.icon} <b>${sp.title}!</b> ${p.char.name}, ${sp.text}`);
-    speak(sp.title + '. ' + sp.text);
-    await revealSpecial(sp);
-    badge(p, 'Bonus!', 'bonus');
-    pendingBonus = true;
-  } else if (sp.kind === 'giggle') {
-    sfx.giggle();
-    { const el = tokenEls[p.char.id]; el.classList.remove('giggle'); void el.offsetWidth; el.classList.add('giggle'); setTimeout(() => el.classList.remove('giggle'), 950); }
-    starBurst(...tokenPoint(p), ['⭐', '😄', '✨', '🌟'], 12, 80);
-    badge(p, 'Hee hee!', 'giggle');
-    const silly = SILLY[Math.floor(Math.random() * SILLY.length)];
-    setMsg(`${sp.icon} <b>${sp.title}!</b> ${silly} Then hop forward 2 spaces!`);
-    speak('Giggle Stump! ' + silly + ' Then hop forward 2 spaces!');
-    await revealSpecial({ ...sp, text: silly + ' Then hop forward 2 spaces!' });
-    pendingGiggle = true;
+    setMsg(`${sp.icon} <b>${sp.title}</b>! ${sp.text}`);
+    showBadge(p.pos, 'Cozy Rest!', p.char.ring);
+    showSpeech(p, 'Splash!');
+    await wait(700);
+    return false;
   }
-}
-function lanternShimmer(p) {
-  const [x, y] = tokenPoint(p);
-  later(fxEl('lanternShimmer', x, y), 1700);
-  [[1396, 400], [1446, 416], [1496, 416], [1544, 400]].forEach(([lx, ly], i) => {
-    setTimeout(() => later(fxEl('lanternShimmer', lx, ly), 1700), i * 140);
-  });
-  for (let i = 0; i < 8; i++) {
-    setTimeout(() => later(fxEl('fx fxTwinkle', x + Math.random() * 140 - 70, y + Math.random() * 90 - 60, '✦', { '--delay': '0s' }), 1500), i * 90);
+  if (sp.kind === 'skipStar') {
+    p.skip = true;
+    setMsg(`${sp.icon} <b>${sp.title}</b>! ${p.char.name} builds a sandcastle & earns ⭐!`);
+    awardStar(p, 1);
+    showBadge(p.pos, '⭐ Sandcastle!', p.char.ring);
+    showSpeech(p, 'Fun castle!');
+    await wait(700);
+    return false;
   }
-}
-async function revealSpecial(sp) {
-  await revealCard({ t: 'special', icon: sp.icon, title: sp.title, text: sp.text });
-}
-
-let pendingBonus = false, pendingGiggle = false;
-
-async function applyCard(p, card, isBonus = false) {
-  const c = { ...card };
-  let q = null;
-  if (c.t === 'kind') q = friendBehind(p);
-  if (c.t === 'help') q = farthestBehind(p);
-  c.shownText = fillNames(c.text, p, q);
-  await revealCard(c, isBonus ? '🏮 Bonus Card' : undefined);
-  setMsg(`<span class="msgWho">${c.icon} ${plName(p)}${isBonus ? ' · bonus card' : ''}</span><span class="msgText">${c.shownText}</span>`);
-  speak(c.t === 'vocab' ? c.word + '. ' + c.shownText : c.shownText);
-  switch (c.t) {
-    case 'move': case 'vocab':
-      if (c.t === 'vocab') sfx.sparkle();
-      await moveForward(p, c.n);
-      break;
-    case 'kind':
-      sfx.kind();
-      badge(p, 'Kindness!', 'kind');
-      await moveForward(p, 2, true, 'kind');
-      if (q) { riseBits(...tokenPoint(q), ['💖', '🍪'], 3); await moveForward(q, 2, false, 'kind'); }
-      break;
-    case 'kindall':
-      sfx.kind();
-      badge(p, 'Kindness!', 'kind');
-      for (const pl of players) { if (pl.pos < FINISH) await moveForward(pl, 1, pl === p, 'kind'); }
-      break;
-    case 'help':
-      sfx.kind();
-      badge(p, 'Kindness!', 'kind');
-      if (q) await moveForward(q, 2, false, 'kind');
-      await moveForward(p, 1, true, 'kind');
-      break;
-    case 'back':
-      sfx.giggle();
-      floatText(p.pos, '😄 −1');
-      await moveBack(p, 1);
-      break;
-    case 'rest':
-      p.skip = true;
-      sfx.kind();
-      floatText(p.pos, '💤 rest');
-      renderScores();
-      break;
+  if (sp.kind === 'picnic') {
+    p.kindness += 1;
+    const friend = findBehindFriend(p);
+    setMsg(`${sp.icon} <b>${sp.title}</b>! ${p.char.name} and ${friend ? friend.char.name : 'a friend'} hop +1 & earn ⭐!`);
+    await hopPlayer(p, 1, 'Picnic +1');
+    awardStar(p, 1);
+    if (friend && friend.pos < FINISH) {
+      await hopPlayer(friend, 1, 'Friend +1');
+      awardStar(friend, 1);
+      showSpeech(friend, 'Yum!');
+    }
+    return false;
   }
-  layoutTokens(true);
-}
-const won = (p) => p.pos >= FINISH;
-
-function checkWin() {
-  const w = players.find(p => p.pos >= FINISH);
-  if (w) { celebrate(w); return true; }
+  if (sp.kind === 'allMove') {
+    p.kindness += 1;
+    setMsg(`${sp.icon} <b>${sp.title}</b>! Every friend moves +1 and earns ⭐!`);
+    for (const pl of players) {
+      if (pl.pos < FINISH) await hopPlayer(pl, 1, 'Picnic +1');
+      awardStar(pl, 1);
+    }
+    showSpeech(p, 'Hooray!');
+    return false;
+  }
+  if (sp.kind === 'giggle' || sp.kind === 'rainbow') {
+    const silly = SILLY_MOVES[Math.floor(Math.random() * SILLY_MOVES.length)];
+    setMsg(`${sp.icon} <b>${sp.title}</b>! ${sp.kind === 'rainbow' ? 'Sparkly rainbow hop forward 2 & earn ⭐!' : silly + ' Hop +2!'}`);
+    await hopPlayer(p, 2, sp.kind === 'rainbow' ? '🌈 +2!' : 'Giggle +2!');
+    if (sp.kind === 'rainbow') awardStar(p, 1);
+    showSpeech(p, 'Sparkly!');
+    return false;
+  }
+  if (sp.kind === 'bonusStar') {
+    setMsg(`${sp.icon} <b>${sp.title}</b>! ${p.char.name} earns ⭐ and draws a bonus card!`);
+    awardStar(p, 1);
+    showBadge(p.pos, 'Bonus Card!', p.char.ring);
+    showSpeech(p, 'Ding-a-ling!');
+    await wait(700);
+    return true;
+  }
+  if (sp.kind === 'wheel') {
+    setMsg(`${sp.icon} <b>${sp.title}</b>! Time to Spin the Cozy Wheel!`);
+    showBadge(p.pos, 'Cozy Wheel!', p.char.ring);
+    await wait(500);
+    const bonusAgain = await openCozyWheel(p, sp);
+    return bonusAgain;
+  }
   return false;
 }
 
-async function endTurnOrContinue() {
-  if (checkWin()) return;
-  if (pendingBonus) { pendingBonus = false; setAction(players[turn].bot ? 'wait' : 'bonus'); if (!players[turn].bot) focusAction(); else { await sleep(1400); doBonus(); } return; }
-  if (pendingGiggle) { pendingGiggle = false; setAction(players[turn].bot ? 'wait' : 'giggle'); if (!players[turn].bot) focusAction(); else { await sleep(1600); doGiggle(); } return; }
-  // wait for Next Turn press
-  setAction('next');
-  focusAction();
-  if (players[turn].bot || nextIsAuto()) { await sleep(2200); if (actionMode === 'next' && !over) nextTurn(); }
-}
-function nextIsAuto() { return false; }
+/* ================= SPIN THE COZY WHEEL ================= */
+function openCozyWheel(player, sp) {
+  return new Promise((resolve) => {
+    mode = 'wheel';
+    wheelSpinning = false;
+    $('wheelSpaceBadge').textContent = `🎡 ${sp ? sp.title : 'Cozy Bonus Wheel'}`;
+    $('wheelSub').textContent = `${player.char.name} gets a magical bonus spin!`;
+    $('wheelResult').innerHTML = player.bot ? `${player.char.name} is spinning the wheel...` : 'Press <b>OK</b> or tap to spin!';
+    const btn = $('spinBtn');
+    btn.disabled = false;
+    btn.textContent = 'Spin the Wheel! 🎡';
+    $('wheelSparkles').innerHTML = '';
+    $('wheelOverlay').classList.remove('hidden');
+    if (!player.bot) btn.focus();
 
-async function doDraw() {
-  if (busy || over) return;
-  busy = true; setAction('wait');
-  const p = players[turn];
-  pendingBonus = false; pendingGiggle = false;
-  const card = drawFromDeck();
-  await applyCard(p, card);
-  busy = false;
-  await endTurnOrContinue();
-}
-async function doBonus() {
-  if (busy || over) return;
-  busy = true; setAction('wait');
-  const p = players[turn];
-  const card = drawFromDeck();
-  await applyCard(p, card, true);
-  busy = false;
-  await endTurnOrContinue();
-}
-async function doGiggle() {
-  if (busy || over) return;
-  busy = true; setAction('wait');
-  const p = players[turn];
-  sfx.giggle();
-  starBurst(...tokenPoint(p), ['⭐', '✨'], 8, 60);
-  await moveForward(p, 2, true, 'giggle');
-  busy = false;
-  await endTurnOrContinue();
-}
+    const doSpin = async () => {
+      if (wheelSpinning) return;
+      wheelSpinning = true;
+      btn.disabled = true;
+      btn.textContent = 'Spinning... ✨';
 
-async function nextTurn() {
-  if (busy || over) return;
-  setAction('wait');
-  // advance to next player, handling rests
-  for (let k = 0; k < players.length * 2 + 1; k++) {
-    turn = (turn + 1) % players.length;
-    const p = players[turn];
-    if (p.skip) {
-      p.skip = false;
-      renderTurn();
-      showCardBack();
-      setMsg(`💤 <b>${plName(p)}</b> takes a cozy rest this turn. See you next time!`);
-      speak(p.char.name + ' takes a cozy rest this turn.');
-      sfx.kind();
-      await sleep(1900);
-      continue;
-    }
-    break;
-  }
-  renderTurn();
-  showCardBack();
-  const p = players[turn];
-  setMsg(`<b>${plName(p)}</b>, it's your turn! Press <b>Draw a Card!</b>`);
-  setAction('draw');
-  focusAction();
-  maybeBot();
-}
-async function maybeBot() {
-  const p = players[turn];
-  if (p && p.bot && !over) {
-    setMsg(`🤖 <b>${plName(p)}</b> is thinking…`);
-    await sleep(1500);
-    if (actionMode === 'draw' && players[turn].bot && !over) doDraw();
-  }
-}
+      const sliceIdx = Math.floor(Math.random() * WHEEL_SLICES.length);
+      const sliceDeg = 360 / WHEEL_SLICES.length;
+      // Rotate so sliceIdx lands right under top pointer (0 deg)
+      const targetMod = (360 - sliceIdx * sliceDeg) % 360;
+      const curMod = ((wheelAngle % 360) + 360) % 360;
+      const delta = 360 * 5 + ((targetMod - curMod + 360) % 360);
+      const startAngle = wheelAngle;
+      const endAngle = startAngle + delta;
+      const duration = 2900;
+      const startTime = performance.now();
+      let lastTickSlice = Math.floor(startAngle / sliceDeg);
 
-function onAction() {
-  ac();
-  if (actionMode === 'draw') doDraw();
-  else if (actionMode === 'bonus') doBonus();
-  else if (actionMode === 'giggle') doGiggle();
-  else if (actionMode === 'next') nextTurn();
-}
-$('actionBtn').addEventListener('click', onAction);
-$('cardZone').addEventListener('click', () => { if (actionMode === 'draw' || actionMode === 'bonus') onAction(); });
+      await new Promise((doneAnim) => {
+        function frame(now) {
+          const t = Math.min(1, (now - startTime) / duration);
+          const ease = 1 - Math.pow(1 - t, 3.2);
+          const cur = startAngle + delta * ease;
+          $('wheelSpinner').style.transform = `rotate(${cur.toFixed(1)}deg)`;
+          const curTickSlice = Math.floor(cur / sliceDeg);
+          if (curTickSlice !== lastTickSlice) {
+            lastTickSlice = curTickSlice;
+            playWheelTick();
+          }
+          if (t < 1) requestAnimationFrame(frame);
+          else { wheelAngle = endAngle; doneAnim(); }
+        }
+        requestAnimationFrame(frame);
+      });
 
-/* ---------------- win ---------------- */
-function celebrate(w) {
-  over = true;
-  const wi = $('winImg');
-  if (!wi.parentElement.classList.contains('winImgWrap')) {
-    const wrap = document.createElement('span'); wrap.className = 'winImgWrap';
-    wi.parentNode.insertBefore(wrap, wi); wrap.appendChild(wi);
-    const halo = document.createElement('span'); halo.className = 'winHalo'; halo.setAttribute('aria-hidden', 'true'); wrap.insertBefore(halo, wi);
-  }
-  const ws = document.querySelector('.winStars');
-  if (ws && !ws.querySelector('span')) { ws.innerHTML = ws.textContent.trim().split(/\s+/).map(t => `<span>${t}</span>`).join(' '); }
-  sfx.win();
-  speak(w.char.name + ' reached the Cozy Cottage! Welcome home! Everyone cheers, hooray!');
-  $('winImg').src = `assets/token_${w.char.id}.png`;
-  $('winTitle').textContent = `${w.char.name} reached the Cozy Cottage!`;
-  const order = players.slice().sort((a, b) => b.pos - a.pos);
-  const medals = ['🥇', '🥈', '🥉', '🏅'];
-  $('ranking').innerHTML = order.map((p, i) => `<li><span>${medals[i]}</span><img src="assets/token_${p.char.id}.png" alt=""><span>${plName(p)}</span><span style="margin-left:auto">${p.pos >= FINISH ? '🏡 Home!' : spaceName(p.pos)}</span></li>`).join('');
-  const conf = $('confetti'); conf.innerHTML = '';
-  const cols = ['#F6B3C6', '#FBD46A', '#CBB8EA', '#A9D8F0', '#B9E3C6', '#F7B93E'];
-  const starGlyphs = ['★', '✦', '✨', '⭐'];
-  for (let i = 0; i < 130; i++) {
-    const e = document.createElement('i');
-    e.style.left = Math.random() * 100 + 'vw';
-    if (i % 4 === 3) { e.className = 'star'; e.textContent = starGlyphs[(i >> 2) % starGlyphs.length]; e.style.setProperty('--sc', cols[i % cols.length]); }
-    else { e.style.background = cols[i % cols.length]; if (i % 3 === 0) e.style.borderRadius = '50%'; }
-    e.style.animationDuration = (3 + Math.random() * 3.5) + 's'; e.style.animationDelay = (Math.random() * 4) + 's';
-    e.style.animationIterationCount = 'infinite';
-    conf.appendChild(e);
-  }
-  const svg = boardSvgEl(); if (svg) svg.classList.add('won');
-  const wt = tokenEls[w.char.id]; if (wt) wt.classList.add('cheer');
-  cottageStars();
-  layoutTokens(true);
-  renderScores();
-  setTimeout(() => { $('win').classList.remove('hidden'); $('againBtn').focus(); }, 900);
-}
-function cottageStars() {
-  const spots = [[1470, 120], [1400, 170], [1545, 165], [1380, 90], [1560, 100], [1470, 250], [1330, 200], [1565, 230]];
-  spots.forEach(([x, y], i) => {
-    setTimeout(() => later(fxEl('fx fxTwinkle', x, y, i % 2 ? '✨' : '⭐', { '--dur': '1.6s' }), 1700), i * 120);
+      const won = WHEEL_SLICES[sliceIdx];
+      playFanfare();
+      // Wheel sparkles
+      const spBox = $('wheelSparkles');
+      spBox.innerHTML = '';
+      ['✨', '⭐', '🌟', won.icon, '✨', '💛', '⭐', '✦'].forEach((sym, i) => {
+        const el = document.createElement('i');
+        el.textContent = sym;
+        const a = (Math.PI * 2 * i) / 8;
+        el.style.setProperty('--bx', Math.round(Math.cos(a) * 165) + 'px');
+        el.style.setProperty('--by', Math.round(Math.sin(a) * 165) + 'px');
+        spBox.appendChild(el);
+      });
+
+      $('wheelResult').innerHTML = `<b>${won.icon} ${won.label}</b> — ${won.text}`;
+      speak(won.text);
+      await wait(1250);
+      $('wheelOverlay').classList.add('hidden');
+      mode = 'wait';
+
+      let drawAgain = false;
+      if (won.id === 'hop3') {
+        setMsg(`🎡 Wheel Winner! ${player.char.name} hops forward 3 spaces!`);
+        await hopPlayer(player, 3, 'Wheel +3!');
+        showSpeech(player, 'Super hop!');
+      } else if (won.id === 'star2') {
+        setMsg(`🎡 Wheel Winner! ${player.char.name} hops +2 and earns ⭐!`);
+        await hopPlayer(player, 2, 'Star +2!');
+        awardStar(player, 1);
+        showSpeech(player, 'Star jump!');
+      } else if (won.id === 'all1') {
+        player.kindness += 1;
+        setMsg(`🎡 Wheel Winner! Every friend hops forward 1 space together!`);
+        for (const pl of players) {
+          if (pl.pos < FINISH) await hopPlayer(pl, 1, 'All +1!');
+        }
+        showSpeech(player, 'Everyone!');
+      } else if (won.id === 'bonus') {
+        setMsg(`🎡 Wheel Winner! ${player.char.name} gets a Bonus Card!`);
+        showSpeech(player, 'Bonus card!');
+        drawAgain = true;
+      } else if (won.id === 'dance2') {
+        setMsg(`🎡 Wheel Winner! Do a silly 3-second dance — ${player.char.name} hops +2!`);
+        await hopPlayer(player, 2, 'Dance +2!');
+        showSpeech(player, 'Dance time!');
+      } else if (won.id === 'stars2') {
+        setMsg(`🎡 Wheel Winner! ${player.char.name} earns 2 ⭐ and hops +1!`);
+        awardStar(player, 2);
+        await hopPlayer(player, 1, '2 ⭐ +1!');
+        showSpeech(player, 'So sparkly!');
+      }
+
+      btn.removeEventListener('click', doSpin);
+      resolve(drawAgain);
+    };
+
+    btn.addEventListener('click', doSpin);
+    if (player.bot) setTimeout(doSpin, 850);
   });
-  let k = 0;
-  const iv = setInterval(() => {
-    if ($('win').classList.contains('hidden') || ++k > 14) { clearInterval(iv); return; }
-    const [x, y] = spots[Math.floor(Math.random() * spots.length)];
-    later(fxEl('fx fxTwinkle', x + Math.random() * 30 - 15, y + Math.random() * 20 - 10, '✨', { '--dur': '1.6s' }), 1700);
-  }, 700);
 }
-$('againBtn').addEventListener('click', () => { startGame(); });
-$('winSetupBtn').addEventListener('click', showSetup);
-$('startBtn').addEventListener('click', () => { ac(); if (picks.length >= playerCount) startGame(); });
-$('newBtn').addEventListener('click', showSetup);
 
-/* ---------------- toggles ---------------- */
-function setSound(on) { soundOn = on; $('soundBtn').setAttribute('aria-pressed', on); $('soundBtn').innerHTML = (on ? '🔊' : '🔇') + ' <span>Sound</span>'; if (on) sfx.click(); }
-function setVoice(on) { voiceOn = on; $('voiceBtn').setAttribute('aria-pressed', on); $('voiceBtn').innerHTML = (on ? '🗣️' : '🔈') + ' <span>Read aloud</span>'; if (!on && 'speechSynthesis' in window) speechSynthesis.cancel(); else speak('Read aloud is on.'); }
-function toggleFs() { try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); } catch (e) {} }
-$('soundBtn').addEventListener('click', () => setSound(!soundOn));
-$('voiceBtn').addEventListener('click', () => setVoice(!voiceOn));
-$('fsBtn').addEventListener('click', toggleFs);
+function advanceTurn() {
+  turn = (turn + 1) % players.length;
+  mode = 'draw';
+  layoutTokens();
+  updateHud();
+  const next = players[turn];
+  playCharChime(next.char.id);
+  setMsg(`It is <b>${next.char.name}</b>'s turn! Press <b>Draw a Card!</b>`);
+  if (next.bot) {
+    setTimeout(() => takeTurn(false), 900);
+  } else {
+    $('actionBtn').focus();
+  }
+}
 
-/* ---------------- keyboard / TV remote ---------------- */
+/* ================= WIN & COZY AWARDS ================= */
+function checkWin() {
+  const winner = players.find(p => p.pos >= FINISH);
+  if (!winner) return false;
+  celebrate(winner);
+  return true;
+}
+
+function assignAwards(sortedPlayers, winner) {
+  const used = new Set();
+  const awards = new Map();
+  awards.set(winner.char.id, '🏆 Cozy Trail Winner');
+  used.add(winner.char.id);
+
+  // Star Collector
+  const rem1 = sortedPlayers.filter(p => !used.has(p.char.id));
+  if (rem1.length) {
+    const topStar = rem1.slice().sort((a, b) => b.stars - a.stars)[0];
+    awards.set(topStar.char.id, '⭐ Star Collector');
+    used.add(topStar.char.id);
+  }
+  // Kindest Friend
+  const rem2 = sortedPlayers.filter(p => !used.has(p.char.id));
+  if (rem2.length) {
+    const topKind = rem2.slice().sort((a, b) => b.kindness - a.kindness)[0];
+    awards.set(topKind.char.id, '💛 Kindest Friend');
+    used.add(topKind.char.id);
+  }
+  // Super Hopper / Joyful Explorer
+  const rem3 = sortedPlayers.filter(p => !used.has(p.char.id));
+  rem3.forEach((p, idx) => {
+    awards.set(p.char.id, idx === 0 ? '🐰 Super Hopper' : '🌈 Joyful Explorer');
+  });
+  return awards;
+}
+
+function spawnFirework() {
+  const fw = $('fireworks');
+  if (!fw || $('win').classList.contains('hidden')) return;
+  const burst = document.createElement('div');
+  burst.className = 'fwBurst';
+  burst.style.left = (12 + Math.random() * 76) + '%';
+  burst.style.top = (12 + Math.random() * 45) + '%';
+  const icons = ['✨', '⭐', '🌟', '💛', '✦'];
+  for (let i = 0; i < 8; i++) {
+    const sp = document.createElement('span');
+    sp.textContent = icons[i % icons.length];
+    const ang = (Math.PI * 2 * i) / 8;
+    const dist = 45 + Math.random() * 45;
+    sp.style.setProperty('--fx', Math.round(Math.cos(ang) * dist) + 'px');
+    sp.style.setProperty('--fy', Math.round(Math.sin(ang) * dist) + 'px');
+    burst.appendChild(sp);
+  }
+  fw.appendChild(burst);
+  setTimeout(() => burst.remove(), 1500);
+}
+
+function celebrate(winner) {
+  mode = 'win';
+  playFanfare();
+  $('winImg').src = winner.char.img;
+  $('winTitle').textContent = `${winner.char.name} reached the ${course.finishName}!`;
+  $('winSub').textContent = 'Welcome home! Everyone gets a cozy award! 🎉';
+
+  const order = players.slice().sort((a, b) => (b.pos - a.pos) || (b.stars - a.stars));
+  const medals = ['🥇', '🥈', '🥉', '🏅'];
+  const awards = assignAwards(order, winner);
+  const rank = $('ranking');
+  rank.innerHTML = '';
+  order.forEach((p, idx) => {
+    const li = document.createElement('li');
+    if (idx === 0) li.className = 'first';
+    const posLabel = p.pos >= FINISH ? 'Finish!' : `${p.pos} / 30`;
+    li.innerHTML = `
+      <span class="rMedal">${medals[idx] || '🏅'}</span>
+      <img class="rAvatar" src="${p.char.img}" alt="">
+      <div class="rMain">
+        <span class="rName">${p.char.name}</span>
+        <span class="rAward">${awards.get(p.char.id)}</span>
+      </div>
+      <div class="rMeta">
+        <span class="rStars">⭐ ${p.stars}</span>
+        <span class="rPos">${posLabel}</span>
+      </div>`;
+    rank.appendChild(li);
+  });
+
+  // Confetti
+  const conf = $('confetti');
+  conf.innerHTML = '';
+  const cols = ['#F6B3C6', '#FBD46A', '#CBB8EA', '#A9D8F0', '#B9E3C6', '#F7B93E'];
+  const glyphs = ['★', '✦', '✨', '⭐'];
+  for (let i = 0; i < 42; i++) {
+    const el = document.createElement('i');
+    el.style.left = (Math.random() * 100) + 'vw';
+    el.style.animationDelay = (-Math.random() * 3.5).toFixed(2) + 's';
+    el.style.animationDuration = (2.8 + Math.random() * 2.2).toFixed(2) + 's';
+    if (i % 3 === 0) {
+      el.className = 'star';
+      el.textContent = glyphs[i % glyphs.length];
+      el.style.setProperty('--sc', cols[i % cols.length]);
+    } else {
+      el.style.background = cols[i % cols.length];
+    }
+    conf.appendChild(el);
+  }
+
+  // Fireworks
+  $('fireworks').innerHTML = '';
+  spawnFirework();
+  if (fwTimer) clearInterval(fwTimer);
+  fwTimer = setInterval(spawnFirework, 1100);
+
+  const wt = tokenEls[winner.char.id];
+  if (wt) wt.classList.add('cheer');
+  $('win').classList.remove('hidden');
+  speak(`${winner.char.name} reached the ${course.finishName}! Hooray!`);
+  $('againBtn').focus();
+}
+
+/* ================= CONTROLS & TV REMOTE ================= */
+function setSound(on) {
+  soundOn = on;
+  $('soundBtn').setAttribute('aria-pressed', String(on));
+  $('soundBtn').innerHTML = (on ? '🔊' : '🔇') + ' <span>Sound</span>';
+}
+function setVoice(on) {
+  voiceOn = on;
+  $('voiceBtn').setAttribute('aria-pressed', String(on));
+  $('voiceBtn').innerHTML = (on ? '🗣️' : '🔈') + ' <span>Read aloud</span>';
+}
+function toggleFs() {
+  try {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+    else document.exitFullscreen?.();
+  } catch {}
+}
+function goSetup() {
+  sessionId++;
+  if (fwTimer) { clearInterval(fwTimer); fwTimer = null; }
+  mode = 'setup';
+  $('game').classList.add('hidden');
+  $('win').classList.add('hidden');
+  $('wheelOverlay').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  $('startBtn').focus();
+}
+
+function focusables() {
+  const root = !$('wheelOverlay').classList.contains('hidden') ? $('wheelOverlay')
+    : !$('win').classList.contains('hidden') ? $('win')
+    : !$('setup').classList.contains('hidden') ? $('setup')
+    : $('game');
+  return [...root.querySelectorAll('button:not(:disabled)')].filter(el => el.offsetParent !== null);
+}
+
 document.addEventListener('keydown', (e) => {
   const k = e.key;
   if (k === 'm' || k === 'M') { setSound(!soundOn); return; }
   if (k === 'v' || k === 'V') { setVoice(!voiceOn); return; }
   if (k === 'f' || k === 'F') { toggleFs(); return; }
+
   const arrows = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
-  if (k in arrows) {
+  if (arrows[k]) {
     const list = focusables();
     if (!list.length) return;
+    e.preventDefault();
     let i = list.indexOf(document.activeElement);
-    i = i < 0 ? 0 : (i + arrows[k] + list.length) % list.length;
-    list[i].focus(); e.preventDefault(); return;
+    i = (i + arrows[k] + list.length) % list.length;
+    list[i].focus();
+    return;
   }
-  if (k === 'Enter' || k === ' ' || k === 'Spacebar') {
-    const a = document.activeElement;
-    if (!$('game').classList.contains('hidden') && $('win').classList.contains('hidden')) {
-      // On the game screen the main action always answers OK, unless a top-bar tool is focused.
-      if (a && a.classList.contains('tool')) return;
-      e.preventDefault(); onAction(); return;
+
+  if (k === 'Enter' || k === ' ') {
+    if (!$('wheelOverlay').classList.contains('hidden')) {
+      e.preventDefault();
+      $('spinBtn').click();
+      return;
+    }
+    if (mode === 'draw' && document.activeElement === document.body) {
+      e.preventDefault();
+      takeTurn(false);
+      return;
+    }
+    if (mode === 'draw' && document.activeElement === $('actionBtn')) {
+      e.preventDefault();
+      takeTurn(false);
+      return;
     }
   }
 });
-function focusables() {
-  const root = !$('win').classList.contains('hidden') ? $('win') : !$('setup').classList.contains('hidden') ? $('setup') : $('game');
-  return [...root.querySelectorAll('button')].filter(b => !b.disabled && b.offsetParent !== null);
-}
 
-// keep focus visible on TV: refocus action after any click elsewhere
-document.addEventListener('click', () => { ac(); });
+/* ================= WIRE BUTTONS & BOOT ================= */
+$('actionBtn').addEventListener('click', () => takeTurn(false));
+$('soundBtn').addEventListener('click', () => setSound(!soundOn));
+$('voiceBtn').addEventListener('click', () => setVoice(!voiceOn));
+$('fsBtn').addEventListener('click', toggleFs);
+$('newBtn').addEventListener('click', goSetup);
+$('againBtn').addEventListener('click', startGame);
+$('winSetupBtn').addEventListener('click', goSetup);
 
-setTimeout(() => { if (!$('setup').classList.contains('hidden')) $('startBtn').focus(); }, 100);
+buildWheelSvg();
+initSetup();
 
-// debug/testing hook
-window.__game = { get players() { return players; }, get turn() { return turn; }, get mode() { return actionMode; }, POS, SPECIALS, CARDS,
-  place(i, pos) { players[i].pos = pos; layoutTokens(false); renderScores(); } };
+/* Test hooks for automated visual verification */
+window.__game = {
+  get mode() { return mode; },
+  get turn() { return turn; },
+  get course() { return course; },
+  get players() { return players; },
+  selectCourse(id) { selectedCourseId = id; renderCourseGrid(); },
+  start() { startGame(); },
+  goSetup() { goSetup(); },
+  place(playerIdx, spaceIdx) {
+    if (players[playerIdx]) {
+      players[playerIdx].pos = spaceIdx;
+      layoutTokens();
+      updateHud();
+    }
+  },
+  forceCard(fn) { forcedCardPredicate = fn; },
+  triggerWheel() {
+    const p = players[turn];
+    const sp = course.specials[course.wheelSpace] || { title: 'Cozy Bonus Wheel' };
+    openCozyWheel(p, sp).then(() => { mode = 'draw'; updateHud(); });
+    return true;
+  },
+  triggerWin() {
+    players[0].pos = FINISH;
+    players[0].stars = Math.max(players[0].stars, 3);
+    if (players[1]) { players[1].pos = 24; players[1].stars = 4; }
+    if (players[2]) { players[2].pos = 18; players[2].stars = 2; players[2].kindness = 2; }
+    layoutTokens();
+    celebrate(players[0]);
+  }
+};
 })();
